@@ -92,7 +92,9 @@ jobs:
           P12_PW: ${{ secrets.MAC_CERT_PASSWORD }}
         run: |
           KC="$RUNNER_TEMP/sign.keychain-db"; KCPW=$(uuidgen)
-          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          printf '%s' "$P12" | tr -d ' \r\n' | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          P12_PW=$(printf '%s' "$P12_PW" | tr -d '\r\n')
+          echo "Zertifikatsdatei: $(wc -c < "$RUNNER_TEMP/cert.p12" | tr -d ' ') Bytes (zum Vergleich am Mac: wc -c Zertifikat.p12)"
           security create-keychain -p "$KCPW" "$KC"
           security set-keychain-settings -lut 3600 "$KC"
           security unlock-keychain -p "$KCPW" "$KC"
