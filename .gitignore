@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+sa30_probe.txt
+.env
+dist/
+
+# Programmdatei von „go build“ im Projektordner und Testprotokolle
+/sa30-webapp
+/sa30-remote
+*.log
+/sa30
+
+# Xcode
+xcuserdata/
+DerivedData/
+.DS_Store
+*.xcuserstate
+# vom Go-Kern gebaut (gomobile), nicht einchecken
+ios/Frameworks/

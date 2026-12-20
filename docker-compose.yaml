@@ -1,0 +1,38 @@
+# SA30 Remote – Start:  docker compose up -d --build
+# Einstellungen in der Datei .env (Vorlage: .env.example).
+#
+# Wichtig: network_mode "host". Der Rechner muss im selben Heimnetz wie der SA30 stehen
+# (Linux-Server, NAS, Raspberry Pi). Nur so funktionieren die Gerätesuche, UPnP/SSDP (Webradio)
+# und der Rückweg vom Verstärker zum Server (Weiterleitung von https-Radiostreams).
+services:
+  sa30remote:
+    build: .
+    # Image wird immer lokal gebaut, nie von Docker Hub geladen (sonst scheitert "compose pull", z. B. in Portainer)
+    pull_policy: build
+    container_name: sa30remote
+    network_mode: host
+    # Nötig, falls Docker mit User Namespaces läuft (userns-remap, z. B. manche NAS/Portainer-Setups):
+    # sonst "cannot share the host's network namespace when user namespaces are enabled".
+    # Der Container läuft trotzdem als normaler Benutzer (UID 1000), nicht als root.
+    userns_mode: host
+    restart: unless-stopped
+    environment:
+      - SA30_HOST=${SA30_HOST:-}
+      - SA30_PORT=${SA30_PORT:-8030}
+      - SA30_IDLE_DISCONNECT=${SA30_IDLE_DISCONNECT:-60}
+      - TZ=${TZ:-}
+      - SA30_USER=${SA30_USER:-sa30}
+      - SA30_PASSWORD=${SA30_PASSWORD:-}
+      - SA30_JELLYFIN_URL=${SA30_JELLYFIN_URL:-}
+      - SA30_JELLYFIN_KEY=${SA30_JELLYFIN_KEY:-}
+      - SA30_JELLYFIN_USER=${SA30_JELLYFIN_USER:-}
+      - SA30_JELLYFIN_STREAM_URL=${SA30_JELLYFIN_STREAM_URL:-}
+      - SA30_MUSIC_DIRECT=${SA30_MUSIC_DIRECT:-}
+      - SA30_MUSIC_MAX_RATE=${SA30_MUSIC_MAX_RATE:-}
+    volumes:
+      - sa30-data:/data
+      # Zeitzone des Servers übernehmen (ohne TZ in .env)
+      - /etc/localtime:/etc/localtime:ro
+
+volumes:
+  sa30-data:

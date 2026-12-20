@@ -1,0 +1,51 @@
+# Zustandsschlüssel des Kerns (GET /api/state, GET /events). ADR 0003, Regel 2.
+# Ein Schlüssel, den der Kern setzt, muss hier stehen (die Go-Tests brechen sonst ab).
+# (Spalte „Oberflächen“ seit 2.17.0 ohne Wirkung: die App zeigt die Weboberfläche, ADR 0003 Nachtrag.)
+#
+# Schlüssel	Oberflächen (alle | web)	Bedeutung / Grund
+connected	alle	Verbindung zum SA30 steht (erst nach der ersten Antwort)
+host	alle	IP des Verstärkers
+idle	alle	Ruhemodus: getrennt, weil keine Oberfläche offen ist
+conn_error	alle	Verstärker nicht erreichbar (Text)
+power	alle	eingeschaltet (null = unbekannt/nicht erreichbar)
+volume	alle	Lautstärke 0–99
+mute	alle	stumm
+input	alle	Eingang (Code wie im SH306E)
+proc_mode	alle	Prozessormodus
+model	alle	Modellname
+name	alle	Gerätename
+version	alle	Firmware des SA30 (nicht die App-Version)
+brightness	alle	Display-Helligkeit
+headphones	alle	Kopfhörer eingesteckt
+direct	alle	Analog Direct an
+direct_available	alle	Analog Direct am aktuellen Eingang möglich
+net_status	alle	Status NET/USB
+eq_names	alle	Namen der Dirac-Profile
+roomeq	alle	Dirac: 0 = aus, n = Profil (null = nicht sicher bekannt)
+eq_reading	alle	Dirac wird gerade ausgelesen
+eq_busy	alle	Dirac wird gerade umgeschaltet
+balance	alle	Balance
+samplerate	alle	Abtastrate am Eingang
+dc_offset	alle	Schutzschaltung: Gleichspannung
+short_circuit	alle	Schutzschaltung: Kurzschluss
+timeout_min	alle	Minuten bis Auto-Standby
+temp_lifter	alle	Temperatur Treiberstufe
+temp_output	alle	Temperatur Endstufe
+autoshutdown	alle	Auto-Standby-Einstellung
+phono	alle	Phono MM/MC
+input_present	alle	Signal am Eingang
+dac	alle	DAC-Filter
+maxvol	alle	maximale Lautstärke
+maxvol_stream	alle	maximale Streaming-Lautstärke (NET/USB)
+np_title	alle	Now Playing: Titel
+np_artist	alle	Now Playing: Interpret
+np_album	alle	Now Playing: Album
+np_app	alle	Now Playing: Dienst
+np_rate	alle	Now Playing: Abtastrate
+np_encoder	alle	Now Playing: Format
+radio	alle	laufender Webradio-Sender {name, url, favicon}
+cmd_error	alle	Ablehnung eines Befehls {code, cc, ac, msg, t}
+app_version	web	Version des Kerns; die App liest sie direkt (MobileVersion) und braucht kein Neuladen
+build	web	Build-Kennung für das automatische Neuladen der Weboberfläche
+music	web	eingerichteter Musikserver; Oberfläche für eigene Musik fehlt in der App noch (Backlog)
+player	web	Zustand des Musik-Players; Oberfläche für eigene Musik fehlt in der App noch (Backlog)

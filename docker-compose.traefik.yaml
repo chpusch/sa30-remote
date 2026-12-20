@@ -1,0 +1,61 @@
+# SA30 Remote direkt im Traefik-Netz (ohne Host-Netz, ohne zusätzlichen Proxy)
+#
+# Start:  docker compose -f docker-compose.traefik.yaml up -d --build
+# Oder dauerhaft in .env:  COMPOSE_FILE=docker-compose.traefik.yaml  (dann reicht "docker compose up -d" bzw. ./update.sh)
+#
+# Pflicht in .env:
+#   SA30_DOMAIN          Domain für Traefik
+# Optional:
+#   SA30_HOST            IP des Verstärkers (z. B. 192.168.1.50). Sonst in der App suchen oder eingeben.
+#   SA30_DNS             IP eines DNS-Servers im Heimnetz (Router, Pi-hole), falls Namen wie die Jellyfin-Domain
+#                        im Container nicht aufgelöst werden. Nur eine IP.
+#   SA30_BIND            Wo Port 8030 am Server erreichbar ist. Standard 127.0.0.1 = nur auf dem Server selbst,
+#                        Zugriff von außen nur über Traefik (HTTPS). 0.0.0.0 = auch direkt im Heimnetz
+#                        (http://<server-ip>:8030).
+services:
+  sa30remote:
+    build: .
+    # Image wird immer lokal gebaut, nie von Docker Hub geladen (sonst scheitert "compose pull", z. B. in Portainer)
+    pull_policy: build
+    container_name: sa30remote
+    restart: unless-stopped
+    environment:
+      - SA30_HOST=${SA30_HOST:-}
+      - SA30_SCAN_SUBNETS=${SA30_SCAN_SUBNETS:-}
+      - SA30_IDLE_DISCONNECT=${SA30_IDLE_DISCONNECT:-60}
+      - TZ=${TZ:-}
+      - SA30_USER=${SA30_USER:-sa30}
+      - SA30_PASSWORD=${SA30_PASSWORD:-}
+      - SA30_JELLYFIN_URL=${SA30_JELLYFIN_URL:-}
+      - SA30_JELLYFIN_KEY=${SA30_JELLYFIN_KEY:-}
+      - SA30_JELLYFIN_USER=${SA30_JELLYFIN_USER:-}
+      - SA30_JELLYFIN_STREAM_URL=${SA30_JELLYFIN_STREAM_URL:-}
+      - SA30_MUSIC_DIRECT=${SA30_MUSIC_DIRECT:-}
+      - SA30_MUSIC_MAX_RATE=${SA30_MUSIC_MAX_RATE:-}
+    ports:
+      - "${SA30_BIND:-127.0.0.1}:${SA30_PORT:-8030}:8030"
+    # Optional: eigener DNS-Server (z. B. Router/Pi-hole), damit Namen aus dem Heimnetz aufgelöst werden
+    # (etwa die Domain des Jellyfin-Servers). Leer = Docker-Standard, der Eintrag entfällt dann.
+    dns: ${SA30_DNS:-}
+    volumes:
+      - sa30-data:/data
+      # Zeitzone des Servers übernehmen (ohne TZ in .env)
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik_sa30}
+      - traefik.http.routers.sa30.rule=Host(`${SA30_DOMAIN:?SA30_DOMAIN in .env setzen, z. B. sa30.example.de}`)
+      - traefik.http.routers.sa30.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.sa30.tls=true
+      - traefik.http.routers.sa30.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.services.sa30.loadbalancer.server.port=8030
+
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK:-traefik_sa30}
+    external: true
+
+volumes:
+  sa30-data:

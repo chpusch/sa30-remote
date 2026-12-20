@@ -1,0 +1,11 @@
+.git
+python
+tools
+dist
+*.md
+*_test.go
+.env
+.env.example
+update.sh
+build.sh
+docker-compose*.yaml

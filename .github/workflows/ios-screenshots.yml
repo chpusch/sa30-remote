@@ -1,0 +1,115 @@
+# Bildschirmfotos der iOS-App im iPhone- und iPad-Simulator: Einführung (nativ) und Weboberfläche des Kerns,
+# verbunden mit den Simulatoren aus tools/sim (Verstärker, UPnP, Jellyfin; der iOS-Simulator teilt 127.0.0.1 mit dem Runner).
+# Läuft von Hand oder wenn sich diese Datei ändert. Die Bilder werden nach docs/ios-screenshots/ im selben Branch gespeichert.
+# (workflow_dispatch ist erst sichtbar, wenn die Datei im Standard-Branch liegt.)
+name: iOS-Bildschirmfotos
+
+# Nur von Hand (macOS-Minuten zählen zehnfach).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Kern bauen (xcframework)
+        run: ./ios/build-core.sh
+
+      - name: Xcode und Simulatoren
+        run: |
+          RT=""
+          for X in $(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV); do
+            V=$(DEVELOPER_DIR="$X/Contents/Developer" xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null) || continue
+            RT=$(xcrun simctl list runtimes available | grep -E "^iOS $V( |\.)" | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+" | head -1)
+            [ -n "$RT" ] && break
+          done
+          [ -z "$RT" ] && RT=$(xcrun simctl list runtimes available | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+" | sort -V | tail -1)
+          case "$RT" in
+            *iOS-27*) ;;
+            *) sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 27.0;/IPHONEOS_DEPLOYMENT_TARGET = 26.0;/' ios/SA30Remote.xcodeproj/project.pbxproj ;;
+          esac
+          PHONE_T=$(xcrun simctl list devicetypes | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-[0-9]+-Pro" | sort -V | tail -1)
+          PAD_T=$(xcrun simctl list devicetypes | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.iPad-Pro-13-inch-[A-Za-z0-9-]+" | sort -V | tail -1)
+          PHONE=$(xcrun simctl create "SA30 iPhone" "$PHONE_T" "$RT")
+          PAD=$(xcrun simctl create "SA30 iPad" "$PAD_T" "$RT")
+          echo "Runtime $RT, iPhone $PHONE_T, iPad $PAD_T"
+          DEV=""
+          for X in $(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV); do
+            OUT=$(DEVELOPER_DIR="$X/Contents/Developer" xcodebuild -project ios/SA30Remote.xcodeproj -scheme SA30Remote \
+                  -showdestinations 2>/dev/null || true)
+            if echo "$OUT" | grep -q "$PHONE"; then DEV="$X/Contents/Developer"; break; fi
+          done
+          echo "Xcode: $DEV"
+          { echo "PHONE=$PHONE"; echo "PAD=$PAD"; } >> "$GITHUB_ENV"
+          if [ -n "$DEV" ]; then echo "DEVELOPER_DIR=$DEV" >> "$GITHUB_ENV"; fi
+
+      - name: Bauen
+        run: |
+          xcodebuild -project ios/SA30Remote.xcodeproj -scheme SA30Remote -configuration Debug \
+            -destination "id=$PHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+
+      - name: Simulatoren starten
+        working-directory: tools/sim
+        run: |
+          nohup python3 fake_amp.py > /tmp/amp.log 2>&1 &
+          nohup python3 fake_upnp.py > /tmp/upnp.log 2>&1 &
+          nohup python3 fake_jellyfin.py > /tmp/jf.log 2>&1 &
+          sleep 3
+
+      - name: Fotografieren
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/SA30Remote.app
+          BID=de.christianpusch.sa30remote
+          OUTDIR=docs/ios-screenshots
+          LEGAL=$(grep -o 'LEGAL_V="[0-9]*"' core/web/index.html | grep -o '[0-9]*')
+          rm -rf "$OUTDIR"; mkdir -p "$OUTDIR"
+          launch() { # Gerät, Name, Wartezeit, Startparameter …
+            local id=$1 name=$2 wait=$3; shift 3
+            xcrun simctl launch --terminate-running-process "$id" $BID "$@" -AppleLanguages "(de)" -AppleLocale de_DE > /dev/null
+            sleep "$wait"
+            xcrun simctl io "$id" screenshot "$OUTDIR/$name.png" > /dev/null
+            echo "$name"
+          }
+          shoot() { # Gerät, Präfix
+            local id=$1 pre=$2
+            xcrun simctl boot "$id" || true
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 \
+              --wifiBars 3 --cellularMode active --cellularBars 4 || true
+            xcrun simctl install "$id" "$APP"
+            # Kern: Verstärker und Musikserver = Simulatoren (Einstellungsdatei im App-Container)
+            DATA=$(xcrun simctl get_app_container "$id" $BID data)
+            mkdir -p "$DATA/Library/Application Support"
+            printf '%s' '{"host":"127.0.0.1","music":{"kind":"jellyfin","url":"http://127.0.0.1:8096","auth":"apikey","token":"testkey","server":"Jellyfin"}}' \
+              > "$DATA/Library/Application Support/sa30remote.json"
+            for n in 1 2 3 4; do launch "$id" "$pre-intro$n" 4 -sa30Intro $n; done
+            launch "$id" "$pre-legal" 8 -sa30Web 1
+            launch "$id" "$pre-main" 10 -sa30Web 1 -sa30WebStorage "sa30legal=$LEGAL,sa30onb=1"
+            xcrun simctl shutdown "$id" || true
+          }
+          shoot "$PHONE" iphone
+          shoot "$PAD" ipad
+          ls -la "$OUTDIR"
+
+      - name: Bilder speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ios-screenshots
+          git commit -m "iOS-Bildschirmfotos aktualisiert (Simulator)" || exit 0
+          # übrige Änderungen dieses Laufs verwerfen (Mindestsystem in project.pbxproj), sonst verweigert git pull --rebase
+          git checkout -- .
+          # zwischendurch gepusht? neuesten Stand holen (nur Bilder geändert, kein Konflikt) und erneut versuchen
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:${GITHUB_REF_NAME} && exit 0
+            sleep 5
+          done
+          exit 1

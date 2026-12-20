@@ -1,0 +1,205 @@
+# Baut die iOS-App (Simulator, ohne Signatur) und führt die Tests aus.
+# Nur von Hand (Actions → iOS → Run workflow): macOS-Minuten zählen zehnfach (Wunsch des Nutzers).
+# Die Mac-App für den Release baut release.yml.
+name: iOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # Gemeinsamer Go-Kern (Paket mobile → core) als Bibliothek für iOS. gomobile wird nur in der Arbeitskopie dieses
+  # Laufs installiert; go.mod bleibt ohne Abhängigkeiten (nur Standardbibliothek).
+  core:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Xcode wählen
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV | head -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Kern bauen (xcframework)
+        run: |
+          ./ios/build-core.sh
+          find ios/Frameworks/SA30Core.xcframework -name "Mobile.objc.h" | head -1 | xargs cat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SA30Core.xcframework
+          path: ios/Frameworks/SA30Core.xcframework
+          retention-days: 14
+
+  build:
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SA30Core.xcframework
+          path: ios/Frameworks/SA30Core.xcframework
+
+      - name: Xcode wählen
+        # Xcode 27 bevorzugt. Hat der Runner noch keins, das neueste Xcode 26 nehmen, zu dem ein iOS-Simulator installiert
+        # ist, und mit iOS 26 als Mindestsystem bauen (die genutzten Liquid-Glass-APIs gibt es seit iOS 26).
+        # Das Projekt selbst bleibt auf iOS 27.
+        run: |
+          xcrun simctl list runtimes
+          pick=""
+          for X in $(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV); do
+            V=$(DEVELOPER_DIR="$X/Contents/Developer" xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null) || continue
+            RT=$(xcrun simctl list runtimes available | grep -E "^iOS $V( |\.)" | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+" | head -1)
+            if [ -n "$RT" ]; then pick="$X"; break; fi
+          done
+          if [ -z "$pick" ]; then
+            pick=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV | head -1)
+            echo "::warning::Kein Xcode mit passendem Simulator, Tests werden übersprungen"
+          fi
+          echo "Xcode: $pick  Simulator-System: $RT"
+          case "$pick" in
+            *Xcode_27*) echo "EXTRA=" >> "$GITHUB_ENV" ;;
+            *) echo "::notice::Kein Xcode 27 auf dem Runner, baue mit $(basename "$pick") für iOS 26"
+               # nur in der Arbeitskopie dieses Laufs: sonst bietet Xcode keinen iOS-26-Simulator als Ziel an
+               sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 27.0;/IPHONEOS_DEPLOYMENT_TARGET = 26.0;/' ios/SA30Remote.xcodeproj/project.pbxproj
+               echo "EXTRA=" >> "$GITHUB_ENV" ;;
+          esac
+          echo "RUNTIME=$RT" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$pick"
+          xcodebuild -version
+
+      - name: Bauen
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO $EXTRA build 2>&1 \
+            | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)|\*\* " || true
+          xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO $EXTRA build -quiet
+
+      - name: Tests
+        working-directory: ios
+        run: |
+          set -o pipefail
+          ID=""
+          if [ -n "$RUNTIME" ]; then
+            TYPE=$(xcrun simctl list devicetypes | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-[0-9]+(-Pro)?" | sort -V | tail -1)
+            ID=$(xcrun simctl create "SA30 Test" "$TYPE" "$RUNTIME" || true)
+          fi
+          echo "Simulator: $ID ($TYPE, $RUNTIME)"
+          if [ -z "$ID" ]; then
+            echo "::warning::Kein passender iPhone-Simulator gefunden, Tests übersprungen"
+            exit 0
+          fi
+          # das Xcode nehmen, das diesen Simulator anbietet (nicht jedes Xcode kennt jedes Simulator-System)
+          DEV=""
+          for X in $(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV); do
+            OUT=$(DEVELOPER_DIR="$X/Contents/Developer" xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote \
+                  -showdestinations 2>/dev/null || true)
+            if echo "$OUT" | grep -q "$ID"; then DEV="$X/Contents/Developer"; break; fi
+          done
+          if [ -z "$DEV" ]; then
+            echo "::warning::Kein Xcode bietet den Simulator an, Tests übersprungen"
+            exit 0
+          fi
+          echo "Tests mit $DEV"
+          DEVELOPER_DIR="$DEV" xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -destination "id=$ID" \
+            CODE_SIGNING_ALLOWED=NO $EXTRA test 2>&1 | tail -80
+
+  # Mac-Version (Mac Catalyst): dieselbe App, derselbe Kern. Ad-hoc signiert („Sign to Run Locally“), damit Tests laufen
+  # und die App als Artefakt zum Ausprobieren heruntergeladen werden kann (beim ersten Öffnen: Rechtsklick → Öffnen).
+  mac:
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SA30Core.xcframework
+          path: ios/Frameworks/SA30Core.xcframework
+
+      - name: Xcode wählen
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV | head -1)
+          sudo xcode-select -s "$X"; xcodebuild -version; sw_vers
+          case "$X" in
+            *Xcode_27*) ;;
+            # wie beim iOS-Bau: ohne Xcode 27 nur in dieser Arbeitskopie mit iOS 26 (= macOS 26) als Mindestsystem
+            *) sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 27.0;/IPHONEOS_DEPLOYMENT_TARGET = 26.0;/' ios/SA30Remote.xcodeproj/project.pbxproj ;;
+          esac
+
+      - name: Bauen und testen
+        working-directory: ios
+        run: |
+          set -o pipefail
+          SIGN="CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER="
+          xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Debug \
+            -destination 'platform=macOS,variant=Mac Catalyst' $SIGN test 2>&1 \
+            | grep -E "error:|warning:|Test (Case|Suite)|passed|failed|BUILD|\*\* " | tail -80
+
+      - name: App bauen (Release)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          SIGN="CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER="
+          xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build $SIGN build -quiet
+          APP=build/Build/Products/Release-maccatalyst/SA30Remote.app
+          codesign -dv --entitlements - "$APP" 2>&1 | tail -20
+          lipo -archs "$APP/Contents/MacOS/SA30Remote"
+          ditto -c -k --keepParent "$APP" ../SA30Remote-mac.zip
+          ls -lh ../SA30Remote-mac.zip
+
+      - name: Startprobe (Einführung und Weboberfläche)
+        # Die Unit-Tests öffnen keine Fenster. Hier startet die fertige App wirklich: einmal mit der Einführung,
+        # einmal mit der Weboberfläche des Kerns (WKWebView). Läuft sie nach 8 s nicht mehr, ist sie abgestürzt.
+        # Mit Weboberfläche muss außerdem der Kern auf 127.0.0.1:38030 antworten (ohne Zugang: 401).
+        working-directory: ios
+        run: |
+          BIN=build/Build/Products/Release-maccatalyst/SA30Remote.app/Contents/MacOS/SA30Remote
+          fail=0
+          for mode in "-sa30Intro 2" "-sa30Web 1"; do
+            "$BIN" $mode > "/tmp/probe.log" 2>&1 &
+            PID=$!
+            sleep 8
+            if kill -0 $PID 2>/dev/null; then
+              echo "✓ $mode läuft"
+              if [ "$mode" = "-sa30Web 1" ]; then
+                # Port des Kerns bei der App selbst nachsehen (38030, belegt → Zufallsport)
+                lsof -nP -a -p $PID -iTCP -sTCP:LISTEN || true
+                PORT=$(lsof -nP -a -p $PID -iTCP@127.0.0.1 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{split($9,a,":");print a[2]}' | sort -n | head -1)
+                [ "$PORT" = "38030" ] || echo "::warning::Kern nicht auf 38030, sondern auf ${PORT:-?} (Port belegt?)"
+                # Der Kern lauscht neu, wenn macOS den Port im Hintergrund schließt (Wache alle 2 s): bis zu 5 Versuche
+                for i in 1 2 3 4 5; do
+                  CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT:-38030}/" || true)
+                  [ "$CODE" = "401" ] && break; sleep 1.5
+                done
+                if [ "$CODE" = "401" ]; then echo "✓ Kern antwortet auf 127.0.0.1:${PORT}"
+                else
+                  echo "::error::Kern antwortet nicht wie erwartet (HTTP $CODE)"; fail=1
+                  echo "App-PID $PID, Zustand: $(ps -o stat= -p $PID)"; lsof -nP -p $PID -iTCP || true
+                  netstat -anp tcp | grep -E "38030|LISTEN" | head -20 || true
+                  curl -sv --max-time 5 http://127.0.0.1:38030/ -o /dev/null 2>&1 | tail -5 || true
+                  echo "--- Ausgabe der App ---"; tail -30 /tmp/probe.log
+                fi
+              fi
+              kill $PID; wait $PID 2>/dev/null || true
+            else
+              echo "::error::Mac-App mit $mode abgestürzt"
+              tail -40 /tmp/probe.log
+              fail=1
+            fi
+          done
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i sa30 && \
+            head -60 ~/Library/Logs/DiagnosticReports/SA30Remote*.ips 2>/dev/null || true
+          exit $fail
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SA30Remote-mac
+          path: SA30Remote-mac.zip
+          retention-days: 14

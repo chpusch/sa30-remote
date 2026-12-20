@@ -1,0 +1,24 @@
+# Prüft Formatierung, vet, Tests (mit Race-Detector) und ob alle Systeme bauen.
+# Nur von Hand (Actions → Test → Run workflow), Wunsch des Nutzers (Kosten): kein Lauf bei Push oder Pull Request.
+# Vor jedem Push lokal prüfen (gofmt, go vet, go test -race ./..., ./build.sh).
+name: Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formatierung
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Plattformen gleich halten (ADR 0003, Regel 1 und 2)
+        run: python3 tools/check-platforms.py
+      - run: go test -race ./...
+      - name: Alle Systeme bauen
+        run: ./build.sh

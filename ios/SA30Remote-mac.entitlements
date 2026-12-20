@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Mac-Version (Mac Catalyst): App-Sandbox wie im Mac App Store verlangt.
+	     network.client: Verbindung zum SA30 (TCP 50000, UPnP), Webradio-Suche, Musikserver.
+	     network.server: der eingebaute Go-Kern lauscht auf 127.0.0.1 (HTTP-Schnittstelle für die Oberfläche)
+	     und nimmt UPnP-Ereignisse des SA30 entgegen. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
+</dict>
+</plist>

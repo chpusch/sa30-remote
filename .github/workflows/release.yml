@@ -1,0 +1,112 @@
+# Baut bei jedem veröffentlichten Release die Programmdateien für alle Systeme und die Mac-App und hängt sie an.
+# Docker braucht nichts Eigenes: Compose baut aus dem Quellcode (GitHub hängt das Quellcode-Archiv selbst an).
+# Release anlegen: GitHub → Releases → "Draft a new release" → Tag z. B. v2.1.0 → "Publish release".
+# Oder: Actions → Release → "Run workflow" mit Tag (z. B. v2.3.0). Dann legt der Workflow Tag und Release selbst an
+# (Text aus docs/release-notes/<tag>.md, sonst aus dem CHANGELOG).
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag für ein neues Release, z. B. v2.3.0 (leer = nur bauen)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Tests
+        run: go test ./...
+      - name: Programmdateien bauen
+        run: |
+          ./build.sh
+          cd dist && sha256sum sa30remote-* > SHA256SUMS.txt
+      - name: An das Release anhängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+      - name: Release anlegen (manueller Start mit Tag)
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="${TAG#v}"
+          grep -q "const Version = \"$v\"" core/version.go || { echo "Version in core/version.go passt nicht zu $TAG"; exit 1; }
+          notes="docs/release-notes/$TAG.md"
+          if [ ! -f "$notes" ]; then
+            notes=$(mktemp)
+            awk -v v="$v" '/^## /{p=index($0,"## " v)==1} p' CHANGELOG.md > "$notes"
+          fi
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "SA30 Remote $v" --notes-file "$notes"
+      - name: Als Artefakt speichern (manueller Start ohne Tag)
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sa30remote
+          path: dist/
+
+  # Mac-App (Mac Catalyst, ad hoc signiert) für den Release. Läuft nur hier (macOS-Minuten zählen zehnfach).
+  # Bei manuellem Start mit Tag wartet sie, bis der Linux-Job den Release angelegt hat.
+  mac:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Xcode wählen
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -rV | head -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+          case "$X" in
+            *Xcode_27*) ;;
+            *) sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 27.0;/IPHONEOS_DEPLOYMENT_TARGET = 26.0;/' ios/SA30Remote.xcodeproj/project.pbxproj ;;
+          esac
+      - name: Kern bauen (xcframework)
+        run: ./ios/build-core.sh
+      - name: Mac-App bauen
+        working-directory: ios
+        run: |
+          set -o pipefail
+          SIGN="CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER="
+          xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build $SIGN build -quiet
+          APP=build/Build/Products/Release-maccatalyst/SA30Remote.app
+          lipo -archs "$APP/Contents/MacOS/SA30Remote"
+          ditto -c -k --keepParent "$APP" ../SA30Remote-mac.zip
+      - name: Startprobe
+        # Startet die fertige App mit der Weboberfläche; läuft sie nach 8 s nicht mehr, ist sie abgestürzt.
+        working-directory: ios
+        run: |
+          BIN=build/Build/Products/Release-maccatalyst/SA30Remote.app/Contents/MacOS/SA30Remote
+          "$BIN" -sa30Web 1 > /tmp/probe.log 2>&1 &
+          PID=$!; sleep 8
+          kill -0 $PID 2>/dev/null || { echo "::error::Mac-App abgestürzt"; tail -40 /tmp/probe.log; exit 1; }
+          kill $PID
+          cd .. && shasum -a 256 SA30Remote-mac.zip > SHA256SUMS-mac.txt && cat SHA256SUMS-mac.txt
+      - name: An das Release anhängen
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" SA30Remote-mac.zip SHA256SUMS-mac.txt --clobber
+      - name: Als Artefakt speichern (manueller Start ohne Tag)
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: SA30Remote-mac
+          path: SA30Remote-mac.zip

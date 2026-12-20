@@ -1,0 +1,2010 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SA30">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest?v=__SA30_BUILD__">
+<link rel="icon" href="/icon.svg?v=__SA30_BUILD__" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=__SA30_BUILD__">
+<title>SA30 Remote</title>
+<style>
+:root{
+  --bg:#0a0a0c;--bg2:#111114;
+  --surface:rgba(255,255,255,.035);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.13);
+  --text:#f4f0e8;--muted:#a19b90;--faint:#6e695f;
+  --accent:#e2bc78;--accent2:#c7944f;--accent-hi:#f6dca8;--accent-soft:rgba(226,188,120,.12);--accent-glow:rgba(226,188,120,.35);
+  --ok:#73d79e;--danger:#ff6b5d;
+  --r-lg:26px;--r:18px;--r-sm:13px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);color-scheme:dark}
+html.lock{overflow:hidden}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  background:
+    radial-gradient(1200px 620px at 50% -220px,rgba(226,188,120,.10),transparent 70%),
+    radial-gradient(900px 500px at 100% 0,rgba(120,140,255,.035),transparent 70%),
+    var(--bg);
+  background-attachment:fixed;
+  padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 14px;cursor:pointer;touch-action:manipulation;
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),transform .12s var(--ease),box-shadow .25s var(--ease)}
+@media (hover:hover){button:hover{background:var(--surface3);border-color:var(--line2)}}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+svg{display:block}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:5;margin:0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:14px max(16px,env(safe-area-inset-left)) 12px;
+  background:rgba(10,10,12,.82);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+  border-bottom:1px solid transparent;transition:border-color .2s}
+.top.scrolled{border-bottom-color:var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.brand{flex:1;min-width:0}
+.eyebrow{display:block;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.brand h1{margin:0;font:600 21px/1.15 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:7px;margin-top:5px;padding:3px 10px 3px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:12px;color:var(--muted);max-width:100%}
+.pill span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--danger);flex:none;box-shadow:0 0 0 3px rgba(255,107,93,.15)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(115,215,158,.15)}
+.dot.idle{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.icon{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none;background:var(--surface);color:var(--muted)}
+.icon:hover{color:var(--text)}
+.icon svg{width:20px;height:20px}
+.icon.power{color:var(--accent)}
+
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto}
+.layout{display:flex;flex-direction:column;gap:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:760px){
+  .layout{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:20px;align-items:start}
+  .col-main{position:sticky;top:88px}
+}
+@media (min-width:1240px){
+  .col-side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .col-side>.wide{grid-column:1/-1}
+}
+
+.card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 20px 50px -30px rgba(0,0,0,.8)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.card-h h2,.label{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}
+.label:first-child{margin-top:0}
+.label b{font-weight:600;letter-spacing:.02em;text-transform:none;font-size:13px;color:var(--text)}
+.label b.active{color:var(--accent)}
+.link{background:none;border:0;color:var(--accent);padding:4px 2px;font-size:13.5px;font-weight:500}
+.link:hover{background:none;color:var(--accent-hi)}
+.sub{color:var(--muted)}
+.hint{color:var(--faint);font-size:13px;margin-top:8px}
+
+/* ---------- hero states ---------- */
+.state{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px}
+.state h2{font:600 24px/1.2 var(--font-display);letter-spacing:-.01em;margin:28px 0 6px}
+.state p{color:var(--muted);margin:0 0 22px;max-width:340px}
+.powerbtn{position:relative;width:168px;height:168px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(226,188,120,.35);
+  background:radial-gradient(circle at 50% 35%,#2b2620,#141312 70%);color:var(--accent);
+  box-shadow:0 0 0 10px rgba(226,188,120,.04),0 0 0 22px rgba(226,188,120,.025),0 30px 60px -20px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.08) inset}
+.powerbtn::after{content:"";position:absolute;inset:-1px;border-radius:50%;box-shadow:0 0 50px var(--accent-glow);opacity:.35;animation:breathe 3.6s ease-in-out infinite}
+.powerbtn svg{width:56px;height:56px;filter:drop-shadow(0 0 12px var(--accent-glow))}
+@media (hover:hover){.powerbtn:hover{background:radial-gradient(circle at 50% 35%,#352e25,#171513 70%);border-color:var(--accent)}}
+@keyframes breathe{50%{opacity:.85}}
+.btn-primary{background:linear-gradient(180deg,var(--accent-hi),var(--accent) 45%,var(--accent2));color:#1c1408;border:0;font-weight:600;padding:12px 22px;border-radius:99px;box-shadow:0 10px 30px -10px var(--accent-glow)}
+@media (hover:hover){.btn-primary:hover{background:linear-gradient(180deg,#fbe6bd,var(--accent-hi) 45%,var(--accent))}}
+.lost{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;color:var(--danger);background:rgba(255,107,93,.08);border:1px solid rgba(255,107,93,.3);box-shadow:0 0 0 12px rgba(255,107,93,.04)}
+.lost svg{width:40px;height:40px}
+.state p.retry{font-size:13px;color:var(--faint);margin-top:-8px}
+.loader{width:64px;height:64px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:spin 1s linear infinite}
+
+/* ---------- volume ---------- */
+.hero{padding:22px 20px 20px}
+.dial{position:relative;width:min(100%,330px);aspect-ratio:1;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:none}
+.dial.grab{cursor:grab}.dial.drag{cursor:grabbing}
+#thumb{fill:var(--accent-hi);stroke:var(--bg);stroke-width:2.5;filter:drop-shadow(0 0 6px var(--accent-glow));transition:r .15s var(--ease)}
+.dial.grab #thumb,.dial.drag #thumb{r:9}
+.dial.muted #thumb{fill:var(--faint);filter:none}
+.dial>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tick{stroke:rgba(255,255,255,.13);stroke-width:2;stroke-linecap:round;transition:stroke .25s var(--ease)}
+.tick.major{stroke:rgba(255,255,255,.24);stroke-width:2.4}
+.tick.lit{stroke:var(--accent)}
+.knob{position:absolute;inset:19%;border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%,transparent 58%,rgba(0,0,0,.35) 59%,transparent 61%),
+    repeating-conic-gradient(from 0deg,rgba(255,255,255,.028) 0 2deg,rgba(0,0,0,.03) 2deg 4deg),
+    conic-gradient(from 210deg,#2c2a27,#4a4740 18%,#24221f 36%,#3d3a35 55%,#1f1d1b 72%,#45423b 88%,#2c2a27),
+    #2a2826;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 7px rgba(255,255,255,.025),0 18px 40px -8px rgba(0,0,0,.95),0 2px 1px rgba(255,255,255,.12) inset,0 -6px 14px rgba(0,0,0,.45) inset;
+  transform:rotate(var(--rot,-135deg));transition:transform .18s var(--ease)}
+.dial.drag .knob{transition:none}
+.knob::before{content:"";position:absolute;left:50%;top:7.5%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent-hi);box-shadow:0 0 10px 2px var(--accent-glow),0 0 2px #fff8}
+.knob::after{content:"";position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a2825,#151413);box-shadow:0 1px 0 rgba(255,255,255,.06),0 2px 6px rgba(0,0,0,.6) inset}
+.readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.readout b{font:200 clamp(54px,15vw,68px)/1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--text);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.readout span{margin-top:6px;font-size:10.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.dial.muted .tick.lit{stroke:rgba(255,255,255,.28)}
+.dial.muted #arc{stroke:rgba(255,255,255,.22)}
+.dial.muted .knob::before{background:var(--faint);box-shadow:none}
+.dial.muted .readout b{color:var(--faint)}
+.dial.muted .readout span{color:var(--danger)}
+.volbar{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+.round{width:58px;height:58px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--surface)}
+.round svg{width:22px;height:22px}
+.mute{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:99px;background:var(--surface);color:var(--muted);font-weight:500;font-size:14px}
+.mute svg{width:18px;height:18px}
+.mute.on{background:rgba(255,107,93,.12);border-color:rgba(255,107,93,.45);color:#ffb0a7}
+
+/* ---------- inputs ---------- */
+.inputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}
+.inputs button{position:relative;padding:15px 8px 14px;font-size:13px;font-weight:600;letter-spacing:.06em;background:var(--surface);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inputs button.on,.seg button.on{background:linear-gradient(180deg,rgba(226,188,120,.2),rgba(226,188,120,.08));border-color:rgba(226,188,120,.55);color:var(--accent-hi);box-shadow:0 0 24px -8px var(--accent-glow),0 1px 0 rgba(255,255,255,.08) inset}
+.inputs button.on::after{content:"";position:absolute;left:50%;bottom:6px;width:16px;height:2px;margin-left:-8px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* ---------- now playing ---------- */
+.np{display:flex;gap:16px;align-items:center}
+.art{width:76px;height:76px;flex:none;border-radius:16px;display:grid;place-items:center;color:var(--accent);
+  background:linear-gradient(145deg,#2a2621,#161513) center/cover no-repeat;border:1px solid var(--line);box-shadow:0 12px 30px -12px rgba(0,0,0,.9)}
+.art svg{width:30px;height:30px;opacity:.8}
+.art.logo{font-size:28px}
+.np-txt{min-width:0;flex:1}
+.np-title{font:600 18px/1.25 var(--font-display);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.np-sub{color:var(--muted);margin-top:3px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 4px}
+.chips:empty{display:none}
+.chip{font-size:11.5px;font-weight:600;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.chip:first-child{background:var(--accent-soft);border-color:rgba(226,188,120,.25);color:var(--accent)}
+.transport{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:18px}
+.transport button{width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent;color:var(--text)}
+.transport button svg{width:22px;height:22px}
+.transport #pp{width:66px;height:66px;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 50%,var(--accent2));color:#1c1408;box-shadow:0 12px 30px -10px var(--accent-glow)}
+.transport #pp svg{width:26px;height:26px}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-right:6px;vertical-align:-1px}
+.eq i{width:2.5px;height:100%;border-radius:1px;background:currentColor;animation:eq 1s ease-in-out infinite;transform-origin:bottom}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+/* ---------- radio ---------- */
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (min-width:560px){.presets{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+.preset{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 8px 13px;font-size:12.5px;font-weight:500;text-align:center;min-width:0;background:var(--surface);border-radius:var(--r)}
+.preset>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.preset.on{border-color:rgba(226,188,120,.55);background:linear-gradient(180deg,rgba(226,188,120,.14),rgba(226,188,120,.04));color:var(--accent-hi);box-shadow:0 0 28px -10px var(--accent-glow)}
+.preset.on .logo{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
+.preset.loading{opacity:.55;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.preset.edit{animation:wiggle .35s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.logo{width:52px;height:52px;flex:none;border-radius:14px;background:#24221f center/cover no-repeat;display:grid;place-items:center;font:600 20px var(--font-display);color:var(--muted);box-shadow:0 8px 20px -10px rgba(0,0,0,.9),0 0 0 1px var(--line)}
+.logo.has{background-color:#fff}
+.preset .x{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:var(--danger);color:#fff;font-size:12px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.mv{display:flex;gap:6px}.mv span{width:32px;height:26px;border-radius:9px;background:var(--surface3);display:grid;place-items:center;font-size:16px}
+.addbtn{width:100%;margin-top:12px;border:1px dashed var(--line2);background:transparent;color:var(--muted);padding:13px;border-radius:var(--r)}
+.addbtn:hover{color:var(--text)}
+.empty{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;padding:6px 0 2px}
+
+/* ---------- controls ---------- */
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:15px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.seg button{flex:1 1 auto;padding:9px 12px;font-size:13.5px;font-weight:500;border-radius:11px;background:transparent;border-color:transparent;color:var(--muted)}
+.seg button.on{color:var(--accent-hi)}
+.seg.disabled{opacity:.35;filter:grayscale(1);pointer-events:none}
+.seg.loading{position:relative;overflow:hidden;pointer-events:none}
+.seg.loading button{opacity:.4}
+.seg.loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(226,188,120,.14),transparent);animation:shim 1.1s ease-in-out infinite}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.select{position:relative}
+.select::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);pointer-events:none}
+select,input[type=text],input[type=password]{width:100%;color:var(--text);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;outline:none;transition:border-color .2s}
+select{-webkit-appearance:none;appearance:none;padding-right:40px;cursor:pointer}
+select option{background:#1a1a1d}
+select:focus,input[type=text]:focus,input[type=password]:focus{border-color:rgba(226,188,120,.6)}
+input::placeholder{color:var(--faint)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--accent)) 0/var(--p) 100% no-repeat,rgba(255,255,255,.1)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#d9d4ca);border:0;box-shadow:0 2px 8px rgba(0,0,0,.6),0 0 0 4px rgba(226,188,120,.18)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#d9d4ca);border:0;box-shadow:0 2px 8px rgba(0,0,0,.6),0 0 0 4px rgba(226,188,120,.18)}
+input[type=range]:disabled{opacity:.35}
+input[type=range]:disabled::-webkit-slider-thumb{visibility:hidden}
+input[type=range]:disabled::-moz-range-thumb{visibility:hidden}
+input[type=range].bal::-webkit-slider-runnable-track{background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.35) calc(50% - 1px),rgba(255,255,255,.35) calc(50% + 1px),transparent calc(50% + 1px)),rgba(255,255,255,.1)}
+.balscale{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.14em;margin-top:-2px}
+
+/* ---------- sheets ---------- */
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,4,6,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .25s var(--ease)}
+.sheet{position:relative;width:100%;max-width:600px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#17171a,#111113);border:1px solid var(--line2);border-bottom:0;border-radius:28px 28px 0 0;
+  padding:10px 20px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -30px 80px rgba(0,0,0,.6);animation:up .35s var(--ease)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto 6px}
+.sheet-h{position:sticky;top:-10px;z-index:2;display:flex;align-items:center;gap:12px;margin:0 -20px 8px;padding:10px 20px 12px;background:linear-gradient(#17171a 75%,rgba(23,23,26,0))}
+.sheet-h div{flex:1;min-width:0}
+.sheet-h h2{margin:0;font:600 20px/1.2 var(--font-display);letter-spacing:-.01em}
+.sheet-h small{color:var(--muted);font-size:13px}
+@media (min-width:700px){
+  .modal{align-items:center;padding:24px}
+  .sheet{border-radius:28px;border-bottom:1px solid var(--line2);max-height:84vh;padding-bottom:28px;animation:pop .3s var(--ease)}
+  .sheet::before{display:none}
+  .sheet-h{padding-top:18px;top:-10px}
+}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes pop{from{transform:translateY(12px) scale(.98);opacity:0}}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.group.off>:not(.needs-on){opacity:.35;filter:grayscale(1);pointer-events:none}
+.needs-on{margin:0 0 16px;padding:10px 12px;border-radius:var(--r-sm);background:var(--accent-soft);border:1px solid rgba(226,188,120,.25);color:var(--accent-hi);font-size:13.5px}
+.group .label{margin-top:18px}.group .label:first-child{margin-top:0}
+.dev{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-bottom:8px;padding:14px 16px;background:var(--surface);border-radius:var(--r)}
+.dev .devicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.dev .devicon svg{width:22px;height:22px}
+.dev div:nth-child(2){flex:1;min-width:0}.dev b{display:block;font-weight:600}.dev small{color:var(--muted);display:block}
+.dev .chev{color:var(--faint);font-size:20px}.dev .chev.ok{color:var(--ok)}
+.inrow{display:flex;gap:12px;align-items:center;padding:6px 0}
+.inrow+.inrow{border-top:1px solid var(--line)}
+.inrow input[type=text]{padding:9px 12px;background:transparent;border-color:transparent}
+.inrow input[type=text]:focus{background:rgba(0,0,0,.28);border-color:rgba(226,188,120,.5)}
+.switch{position:relative;width:46px;height:28px;flex:none}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.switch i{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);transition:background .2s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s var(--ease)}
+.switch input:checked+i{background:var(--accent)}
+.switch input:checked+i::after{transform:translateX(18px)}
+.switch input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center}
+.row>input{flex:1;min-width:0}
+.row>button{flex:none}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--faint);pointer-events:none}
+.search input{padding-left:42px}
+.res{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res .logo{width:42px;height:42px;font-size:16px;border-radius:11px}
+.res>div:nth-child(2){flex:1;min-width:0}.res b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.res small{color:var(--muted);font-size:12.5px}
+.res button{width:40px;height:40px;padding:0;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--surface)}
+.res button svg{width:16px;height:16px}
+.res button.add.has{color:var(--ok);border-color:rgba(115,215,158,.4)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0;margin:0;font-size:14px}
+dt,dd{padding:9px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dl>:nth-last-child(-n+2){border-bottom:0}
+.warn{color:var(--danger);font-weight:600}
+#diagOut{width:100%;height:260px;margin-top:12px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:var(--text);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;resize:vertical}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,460px);
+  padding:12px 18px;border-radius:99px;background:rgba(36,35,38,.88);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border:1px solid var(--line2);font-size:14px;font-weight:500;box-shadow:0 16px 40px rgba(0,0,0,.55);animation:toast .3s var(--ease)}
+@keyframes toast{from{transform:translate(-50%,16px);opacity:0}}
+.banner{max-width:1180px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;background:rgba(255,107,93,.1);border:1px solid rgba(255,107,93,.3);color:#ffb6ad;padding:12px 16px;border-radius:var(--r);font-size:14px}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fold-h{display:flex;align-items:center;gap:12px;width:calc(100% + 40px);margin:-20px;padding:20px;background:none;border:0;border-radius:var(--r-lg);text-align:left}
+.fold-h:active{transform:none}
+@media (hover:hover){.fold-h:hover{background:rgba(255,255,255,.025);border-color:transparent}}
+.fold-h h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.fold-sum{flex:1;min-width:0;text-align:right;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s}
+.fold-sum b{color:var(--accent);font-weight:600}
+.fold .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .35s var(--ease)}
+.fold.open .chev{transform:rotate(180deg)}
+.fold.open .fold-sum{opacity:0}
+.fold-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.fold.open .fold-body{grid-template-rows:1fr}
+.fold-in{min-height:0;overflow:hidden;padding-top:0;transition:padding-top .35s var(--ease)}
+.fold.open .fold-in{padding-top:22px}
+.fold.open.done .fold-in{overflow:visible}
+.legal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(4,4,6,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fade .3s var(--ease)}
+.legal-card{width:100%;max-width:580px;max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#19191c,#111113);border:1px solid var(--line2);border-radius:28px;padding:24px 22px 20px;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:pop .35s var(--ease)}
+.legal-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.legal-icon{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);border:1px solid rgba(226,188,120,.3);color:var(--accent)}
+.legal-icon svg{width:24px;height:24px}
+.legal-title{flex:1;min-width:0}
+.legal-lang{flex:none;align-self:flex-start;padding:3px;border-radius:12px}
+.legal-lang button{padding:6px 10px;font-size:12px;letter-spacing:.06em;border-radius:9px}
+.legal-head h2{margin:0;font:600 20px/1.25 var(--font-display);letter-spacing:-.01em}
+.legal-head small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.legal-text{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 6px 4px 0;font-size:14px;line-height:1.55;color:#d9d4cb;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent);padding-bottom:24px}
+.legal-text h3{margin:18px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.legal-text p{margin:0 0 10px}.legal-text ul{margin:0 0 10px;padding-left:18px}.legal-text li{margin-bottom:6px}
+.legal-text b{color:var(--text)}
+.legal-small{color:var(--faint);font-size:12.5px}
+.legal-check{display:flex;gap:12px;align-items:flex-start;margin:14px 0 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);font-size:14px;cursor:pointer}
+.legal-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent);cursor:pointer}
+.legal-card .btn-primary,.legal-card #legalClose{width:100%;padding:14px}
+.onb{z-index:55}
+html.onb-open .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top))}
+.onb-card{max-width:620px;height:min(100%,820px)}
+.onb-card .btn-primary{width:auto;padding:12px 24px}
+.onb-steps{display:flex;gap:6px;margin-bottom:18px}
+.onb-steps span{flex:1;height:4px;border-radius:2px;background:var(--line2);transition:background .3s}
+.onb-steps span.done{background:var(--accent2)}.onb-steps span.on{background:var(--accent-hi)}
+.legal-title .eyebrow{margin-bottom:4px;color:var(--accent)}
+.onb-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -6px;padding:2px 6px 10px}
+.onb-body .addbtn{display:none}
+.onb-foot{display:flex;gap:10px;align-items:center;padding-top:14px;margin-top:6px;border-top:1px solid var(--line)}
+.onb-foot>span{flex:1}
+.onb-presets{margin-bottom:16px}
+#rres .sub{overflow-wrap:anywhere}
+.onb-presets .chip{cursor:pointer;padding:6px 12px;font-size:12.5px}
+.onb-sum{margin:4px 0 8px}
+.btn-primary:disabled{opacity:.35;box-shadow:none}
+.foot{max-width:1180px;margin:28px auto 0;text-align:center;color:var(--faint);font-size:12px}
+/* ---------- music library ---------- */
+.cv{position:relative;aspect-ratio:1;width:100%;border-radius:14px;overflow:hidden;display:grid;place-items:center;color:var(--faint);
+  background:linear-gradient(145deg,#2a2621,#161513);box-shadow:0 14px 30px -16px rgba(0,0,0,.95),0 0 0 1px var(--line)}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cv svg{width:34%;height:34%;opacity:.55}
+.cv.circle{border-radius:50%}
+.tile{position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;border-radius:16px;cursor:pointer;transition:transform .12s var(--ease);-webkit-user-select:none;user-select:none}
+@media (hover:hover){.tile:hover .cv{box-shadow:0 16px 34px -14px rgba(0,0,0,.95),0 0 0 1px rgba(226,188,120,.45)}}
+.tile:active{transform:scale(.97)}
+.tile b{display:block;font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.artist{text-align:center}
+.cv .pbtn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;border:0;
+  background:linear-gradient(180deg,var(--accent-hi),var(--accent) 50%,var(--accent2));color:#1c1408;box-shadow:0 10px 24px -8px rgba(0,0,0,.8);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s var(--ease)}
+.cv .pbtn svg{width:18px;height:18px;opacity:1}
+@media (hover:hover){.tile:hover .pbtn,.tile .pbtn:focus-visible{opacity:1;transform:none}}
+.tile.loading .cv,.trk.loading{animation:pulse 1s ease-in-out infinite}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 14px}
+@media (min-width:900px){.mgrid{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:24px 18px}}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(124px,36vw,164px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+  margin:0 -20px;padding:2px 20px 8px;scroll-padding:0 20px;scrollbar-width:none}
+.shelf::-webkit-scrollbar{display:none}
+.shelf>*{scroll-snap-align:start}
+#musicCard{overflow:hidden}
+.setup-card p{margin:0 0 16px;color:var(--muted);font-size:14px}
+.su-ok{display:flex;gap:10px;align-items:center;margin:12px 0 0;padding:10px 12px;border-radius:var(--r-sm);background:rgba(115,215,158,.08);border:1px solid rgba(115,215,158,.3);color:#a9e9c3;font-size:13.5px}
+.su-err{margin:12px 0 0;padding:10px 12px;border-radius:var(--r-sm);background:rgba(255,107,93,.08);border:1px solid rgba(255,107,93,.3);color:#ffb6ad;font-size:13.5px;line-height:1.5}
+.su-err code{font:12.5px ui-monospace,"SF Mono",Menlo,monospace;color:var(--text);background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px}
+.su-field{margin-top:10px}
+.su-sugg{margin-top:8px;font-size:13px}
+.ms-line{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.ms-line .devicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.ms-line .devicon svg{width:22px;height:22px}
+.ms-line>div{min-width:0}
+.settabs{margin:0 0 12px}
+#setModal .group[data-tab]{display:none}
+#setModal[data-tab=set] .group[data-tab=set],#setModal[data-tab=setup] .group[data-tab=setup],#setModal[data-tab=about] .group[data-tab=about]{display:block}
+.about{background:linear-gradient(160deg,rgba(226,188,120,.11),rgba(255,255,255,.02) 55%);border-color:rgba(226,188,120,.22)}
+.about-head{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.about-icon{width:48px;height:48px;border-radius:12px;box-shadow:0 8px 20px -8px rgba(0,0,0,.8)}
+.about-head b{display:block;font-weight:600}.about-head small{color:var(--muted);font-size:12.5px}
+.about h3{margin:0 0 8px;font:600 20px/1.25 var(--font-display);letter-spacing:-.01em}
+.about p{margin:0 0 16px;color:#d9d4cb;font-size:14.5px;line-height:1.55}
+.about-points{display:grid;gap:8px;margin:0 0 18px}
+.about-points div{display:flex;gap:12px;align-items:center;padding:11px 13px;border-radius:var(--r-sm);background:rgba(0,0,0,.22);border:1px solid var(--line);font-size:14px}
+.about-points svg{width:20px;height:20px;color:var(--accent);flex:none}
+.about-quote{margin:0 0 18px;padding:16px 16px 16px 18px;border-left:3px solid var(--accent);background:rgba(0,0,0,.25);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.about-quote b{display:block;margin-bottom:10px;font:700 23px/1.12 var(--font-display);letter-spacing:-.015em;color:var(--accent-hi)}
+.about-quote span{color:var(--muted);font-size:14px;line-height:1.5}
+.about-links{display:flex;gap:10px;flex-wrap:wrap}
+.about-links a{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;text-decoration:none;font-weight:600;font-size:14.5px}
+.about-links a svg{width:18px;height:18px}
+.about-links .pill-btn{color:var(--text);border:1px solid var(--line2);font-weight:500}
+.ms-line b{display:block;font-weight:600}.ms-line small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.libsearch{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:16px;padding:12px 14px;border-radius:var(--r-sm);background:rgba(0,0,0,.28);color:var(--faint);text-align:left}
+.libsearch svg{width:18px;height:18px;flex:none}
+.lib{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;animation:fade .2s var(--ease);
+  background:radial-gradient(1100px 560px at 50% -240px,rgba(226,188,120,.09),transparent 70%),var(--bg)}
+.lib-top{flex:none;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));
+  background:rgba(10,10,12,.86);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid transparent;transition:border-color .2s}
+.lib-top.scrolled{border-bottom-color:var(--line)}
+.lib-bar,.lib-in,.lib-row{max-width:1180px;margin:0 auto}
+.lib-bar{display:flex;align-items:center;gap:10px;min-height:44px}
+.lib-bar h2{flex:1;min-width:0;margin:0;font:600 21px/1.2 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-bar .eyebrow{margin:0}
+.lib-row{margin-top:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -2px 0;padding:0 2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border-radius:99px;padding:8px 15px;font-size:13.5px;font-weight:500;background:var(--surface);color:var(--muted)}
+.tabs button.on{background:linear-gradient(180deg,rgba(226,188,120,.22),rgba(226,188,120,.08));border-color:rgba(226,188,120,.55);color:var(--accent-hi)}
+.lib-body{position:relative;flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:6px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* Reihen in der Bibliothek bis an den Rand, aber nicht darüber hinaus (Innenabstand 16 px statt 20 px wie in den Karten) */
+.lib-body .shelf{margin:0 -16px;padding:2px 16px 8px;scroll-padding:0 16px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 12px}
+.sec-h:first-child{margin-top:14px}
+.sec-h h3{margin:0;font:600 19px/1.2 var(--font-display);letter-spacing:-.01em}
+.mhero{position:relative;display:flex;gap:24px;align-items:flex-end;padding:18px 0 4px}
+.mhero .cv{width:min(42vw,232px);flex:none;border-radius:18px;box-shadow:0 30px 60px -24px rgba(0,0,0,.95),0 0 0 1px var(--line)}
+.mhero .cv.circle{border-radius:50%}
+.mhero-txt{min-width:0}
+.mhero .kind{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.mhero h1{margin:6px 0 6px;font:700 clamp(26px,4.6vw,40px)/1.08 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.mhero .by{background:none;border:0;padding:0;color:var(--text);font-weight:600;font-size:15px}
+.mhero .by:hover{background:none;color:var(--accent-hi)}
+.mhero .meta{color:var(--muted);font-size:13.5px;margin-top:4px}
+.mhero-bg{position:absolute;left:0;right:0;top:-60px;height:360px;background:center/cover no-repeat;filter:blur(56px) saturate(1.4);opacity:.3;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+@media (max-width:599px){.mhero{flex-direction:column;align-items:center;text-align:center;gap:16px}.mhero .cv{width:min(62vw,250px)}}
+.actions{position:relative;display:flex;gap:10px;align-items:center;margin:18px 0 10px;flex-wrap:wrap}
+@media (max-width:599px){.actions{justify-content:center}}
+.actions .btn-primary,.pill-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px}
+.actions svg{width:18px;height:18px}
+.pill-btn{background:var(--surface2)}
+.pill-btn.on{color:var(--accent-hi);border-color:rgba(226,188,120,.55);background:var(--accent-soft)}
+.trk{display:flex;align-items:center;gap:12px;padding:9px 8px;margin:0 -8px;border-radius:12px;cursor:pointer;transition:background .15s}
+@media (hover:hover){.trk:hover{background:var(--surface)}}
+.trk:active{background:var(--surface2)}
+.trk .n{width:24px;flex:none;text-align:right;color:var(--faint);font-size:13.5px;font-variant-numeric:tabular-nums}
+.trk .cv{width:44px;flex:none;border-radius:8px}
+.trk .tt{flex:1;min-width:0}
+.trk b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .d{flex:none;color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums}
+.trk.on b,.trk.on .n{color:var(--accent-hi)}
+.trk .eq{color:var(--accent);margin:0}
+.more{width:38px;height:38px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;background:none;border-color:transparent;color:var(--muted)}
+.more svg{width:18px;height:18px}
+.disc{margin:18px 0 4px;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.lib-msg{padding:40px 8px;text-align:center;color:var(--muted)}
+.mini{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;width:min(calc(100% - 24px),760px);
+  display:flex;align-items:center;gap:10px;padding:8px;border-radius:20px;overflow:hidden;background:rgba(30,29,32,.9);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--line2);box-shadow:0 20px 50px rgba(0,0,0,.65);animation:up .3s var(--ease)}
+.mini .cv{width:48px;flex:none;border-radius:11px}
+.mini .tt{flex:1;min-width:0;background:none;border:0;padding:2px 4px;text-align:left;border-radius:10px}
+.mini .tt:hover{background:none}
+.mini .tt b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .tt small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini>button:not(.tt){width:44px;height:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;border-color:transparent}
+.mini>button svg{width:22px;height:22px}
+.mini .mpp{background:var(--surface2)}
+.mini .bar{position:absolute;left:0;bottom:0;height:2px;width:var(--p,0%);background:linear-gradient(90deg,var(--accent2),var(--accent-hi))}
+.mvol{display:none;align-items:center;gap:2px;padding:2px;border-radius:99px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.mvol button{width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;border-color:transparent}
+.mvol button svg{width:16px;height:16px}
+.mvol b{min-width:28px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+@media (min-width:600px){.mvol{display:flex}}
+.prog{margin-top:14px}
+.prog input{height:26px}
+.prog .times{display:flex;justify-content:space-between;margin-top:-2px;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.npx{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.npx button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:99px;background:transparent;border-color:transparent;color:var(--muted);font-size:13px}
+.npx button svg{width:18px;height:18px}
+.npx button.on{color:var(--accent)}
+.art.click{cursor:pointer}
+.menu-h{display:flex;gap:14px;align-items:center;margin:4px 0 14px}
+.menu-h .cv{width:56px;flex:none;border-radius:10px}
+.menu-h b{display:block;font-weight:600}.menu-h small{color:var(--muted)}
+.menu button{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;padding:14px 16px;text-align:left;background:var(--surface);border-radius:var(--r)}
+.menu button svg{width:20px;height:20px;color:var(--accent);flex:none}
+.qitem{display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px;border-radius:12px;cursor:pointer}
+@media (hover:hover){.qitem:hover{background:var(--surface)}}
+.qitem .cv{width:42px;flex:none;border-radius:8px}
+.qitem.on{background:var(--accent-soft)}
+.qitem.on b{color:var(--accent-hi)}
+.qitem.past{opacity:.45}
+.qitem .tt{flex:1;min-width:0}
+.qitem b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qitem small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbar{display:flex;gap:8px;margin:0 0 12px}
+.qbar button{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:9px 14px;font-size:13.5px}
+.qbar svg{width:16px;height:16px}
+.qbar button.on{color:var(--accent-hi);border-color:rgba(226,188,120,.55);background:var(--accent-soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* App (iOS/macOS, WKWebView): verhält sich wie eine App, nicht wie eine Webseite */
+html.app,html.app body{overscroll-behavior:none}
+html.app body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html.app .no-app{display:none!important} /* App Store: keine Spenden-/Zahlungslinks außerhalb von Apple (Richtlinie 3.1.1) */
+html.app input,html.app textarea,html.app pre,html.app .legal-text{-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <span class="eyebrow">SA30 Remote</span>
+    <h1 id="devname">SA30</h1>
+    <span class="pill"><span class="dot" id="dot"></span><span id="status" data-i18n="notConnected">Nicht verbunden</span></span>
+  </div>
+  <button class="icon power hidden" id="powerSmall" title="Ausschalten" aria-label="Ausschalten" data-i18n-attr="title=powerOff,aria-label=powerOff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>
+  <button class="icon" id="openDevices" title="Verstärker" aria-label="Verstärker wählen" data-i18n-attr="title=amp,aria-label=chooseAmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg></button>
+  <button class="icon" id="openSettings" title="Einstellungen" aria-label="Einstellungen" data-i18n-attr="title=settings,aria-label=settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</div></header>
+
+<div id="banner" class="banner hidden" role="alert"></div>
+
+<main>
+<section id="offline" class="state">
+  <div class="loader" id="offLoader"></div>
+  <div class="lost hidden" id="offLost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/><path d="M3 3l18 18"/></svg></div>
+  <h2 id="offTitle" data-i18n="connecting">Verbinde …</h2>
+  <p id="offText" data-i18n="offWait">Einen Moment, die Verbindung zum Verstärker wird aufgebaut.</p>
+  <p class="retry hidden" id="offRetry"><span class="spin"></span><span data-i18n="retrying">Neuer Versuch läuft automatisch</span></p>
+  <button class="btn-primary hidden" id="offPick" data-i18n="findAmp">Verstärker suchen</button>
+</section>
+
+<section id="standby" class="state hidden">
+  <button class="powerbtn" id="powerOn" aria-label="Einschalten" data-i18n-attr="aria-label=powerOn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>
+  <h2>Standby</h2>
+  <p data-i18n="standbyText">Tippe auf den Schalter, um den Verstärker einzuschalten.</p>
+</section>
+
+<div id="controls" class="layout hidden">
+  <div class="col col-main">
+    <section class="card hero" aria-label="Lautstärke" data-i18n-attr="aria-label=volume">
+      <div class="dial" id="vol" role="slider" aria-label="Lautstärke" data-i18n-attr="aria-label=volume" aria-valuemin="0" aria-valuemax="99">
+        <svg viewBox="0 0 240 240" id="dial">
+          <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#b88444"/><stop offset="1" stop-color="#f6dca8"/></linearGradient></defs>
+          <g id="ticks"></g>
+          <path d="M 47.9 192.1 A 102 102 0 1 1 192.1 192.1" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="3" stroke-linecap="round"/>
+          <path id="arc" d="" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/>
+          <circle id="thumb" r="7" cx="47.9" cy="192.1"/>
+        </svg>
+        <div class="knob" id="knob"></div>
+        <div class="readout"><b id="volnum">–</b><span id="vollabel" data-i18n="volume">Lautstärke</span></div>
+      </div>
+      <div class="volbar">
+        <button class="round" id="voldown" aria-label="Leiser" data-i18n-attr="aria-label=volDown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+        <button class="mute" id="mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="muteWave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span id="muteText" data-i18n="mute">Stumm</span></button>
+        <button class="round" id="volup" aria-label="Lauter" data-i18n-attr="aria-label=volUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="np" aria-label="Läuft gerade" data-i18n-attr="aria-label=nowPlaying">
+      <div class="card-h"><h2 id="npHead" data-i18n="nowPlaying">Läuft gerade</h2></div>
+      <div class="np">
+        <div class="art" id="npLogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+        <div class="np-txt"><div class="np-title" id="npTitle">–</div><div class="np-sub" id="npArtist"></div></div>
+      </div>
+      <div class="chips" id="npChips"></div>
+      <div class="prog hidden" id="npProg">
+        <input type="range" id="npSeek" min="0" max="100" step="1" value="0" aria-label="Position" data-i18n-attr="aria-label=position">
+        <div class="times"><span id="npPos">0:00</span><span id="npDur">0:00</span></div>
+      </div>
+      <div class="transport">
+        <button data-t="prev" aria-label="Zurück" data-i18n-attr="aria-label=prev"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button data-t="playpause" id="pp" aria-label="Play/Pause"><svg viewBox="0 0 24 24" fill="currentColor" id="ppIcon"><path d="M8 5v14l11-7z"/></svg></button>
+        <button data-t="next" aria-label="Weiter" data-i18n-attr="aria-label=next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="npx hidden" id="npX">
+        <button id="npQueue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M16 14v6l5-3z" fill="currentColor"/></svg><span data-i18n="queue">Warteschlange</span></button>
+        <button id="npLib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i18n="library">Bibliothek</span></button>
+      </div>
+    </section>
+  </div>
+
+  <div class="col col-side">
+    <section class="card wide">
+      <div class="card-h"><h2 data-i18n="input">Eingang</h2></div>
+      <div class="inputs" id="inputs"></div>
+    </section>
+
+    <section class="card wide hidden setup-card" id="musicSetupCard">
+      <div class="card-h"><h2 data-i18n="ownMusic">Eigene Musik</h2><button class="link" id="musicSetupLater" data-i18n="notNow">Nicht jetzt</button></div>
+      <p data-i18n="ownMusicText">Spiele deine eigene Musik über den SA30 ab: aus Jellyfin, Navidrome &amp; Co. oder einem UPnP/DLNA-Server wie MinimServer. Der SA30 holt sie direkt vom Musikserver.</p>
+      <button class="btn-primary" id="musicSetupGo" data-i18n="setupMusic">Musikserver einrichten</button>
+    </section>
+
+    <section class="card wide hidden" id="musicCard">
+      <div class="card-h"><h2 id="musicH" data-i18n="music">Musik</h2><button class="link" id="libOpenBtn" data-i18n="libOpen">Bibliothek ›</button></div>
+      <button class="libsearch" id="libSearchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span data-i18n="libSearchPh">Interpreten, Alben, Titel</span></button>
+      <div class="label" style="margin-top:0" id="musicShelfH">Zuletzt hinzugefügt</div>
+      <div class="shelf" id="musicShelf"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Webradio</h2><button class="link" id="radioEdit" data-i18n="edit">Bearbeiten</button></div>
+      <div class="presets" id="presets"></div>
+      <button id="radioAdd" class="addbtn" data-i18n="addStationBtn">+ Sender hinzufügen</button>
+    </section>
+
+    <section class="card fold" id="sound">
+      <button class="fold-h" id="soundToggle" aria-expanded="false" aria-controls="soundBody"><h2 data-i18n="sound">Klang</h2><span class="fold-sum" id="soundSum"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="fold-body" id="soundBody"><div class="fold-in" inert>
+      <div class="label">Balance <b id="balval" data-i18n="center">Mitte</b></div>
+      <input type="range" class="bal" id="balance" min="-12" max="12" step="1" value="0" aria-label="Balance">
+      <div class="balscale"><span>L</span><span>R</span></div>
+      <div class="label"><span data-i18n="roomEq">Raumkorrektur</span> <b id="eqState" data-i18n="reading">wird gelesen …</b></div>
+      <div class="seg" id="roomeq"></div>
+      <div class="hint hidden" id="eqHint" data-i18n="eqHint">Dirac wurde noch nicht eingemessen.</div>
+      <div class="hint hidden" id="eqReadHint" data-i18n="eqReadHint">Am SA30 erscheint dabei kurz das Dirac-Menü.</div>
+      <div class="label" data-i18n="dacFilter">DAC-Filter</div>
+      <div class="select"><select id="dac" aria-label="DAC-Filter" data-i18n-attr="aria-label=dacFilter">
+        <option value="" disabled data-i18n="readingOpt">– wird gelesen –</option>
+        <option value="0">Linear Phase · Fast Roll-off</option>
+        <option value="1">Linear Phase · Slow Roll-off</option>
+        <option value="2">Minimum Phase · Fast Roll-off</option>
+        <option value="3">Minimum Phase · Slow Roll-off</option>
+        <option value="4">Brick Wall</option>
+        <option value="5">Corrected Phase · Fast Roll-off</option>
+        <option value="6">Apodizing</option>
+      </select></div>
+      <div class="label">Analog Direct <b class="sub" style="color:var(--faint);font-weight:500" data-i18n="currentInput">aktueller Eingang</b></div>
+      <div class="seg" id="direct"><button data-v="off" data-i18n="off">Aus</button><button data-v="on" data-i18n="on">An</button></div>
+      <div class="hint hidden" id="directHint" data-i18n="directHint">Nur bei analogen Eingängen verfügbar.</div>
+      </div></div>
+    </section>
+  </div>
+</div>
+<p class="foot">SA30 Remote v__SA30_VERSION__ · <span data-i18n="foot">Inoffizielles Projekt · nicht mit Arcam oder Harman verbunden</span></p>
+</main>
+
+<div class="modal hidden" id="devModal" role="dialog" aria-modal="true" aria-labelledby="devH"><div class="sheet">
+  <div class="sheet-h"><div><h2 id="devH" data-i18n="amp">Verstärker</h2><small data-i18n="devsInNet">Geräte im Netzwerk</small></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="devList"></div>
+  <button id="scan" style="width:100%;margin:4px 0 8px" data-i18n="scanNet">Netzwerk durchsuchen</button>
+  <p class="hint hidden" id="scanned" style="margin:0 0 8px"></p>
+  <div class="hidden" id="netRow" style="margin-top:14px">
+    <div class="label" data-i18n="scanOther">Anderes Netz durchsuchen</div>
+    <div class="row"><input type="text" id="scanNetIn" placeholder="192.168.1.x" inputmode="decimal" autocomplete="off"><button id="scanNetGo" data-i18n="search">Suchen</button></div>
+    <div class="hint" data-i18n="scanOtherHint">Die ersten drei Zahlen der IP-Adressen in deinem Heimnetz, z. B. 192.168.1.x (siehe Router oder WLAN-Einstellungen des Handys).</div>
+  </div>
+  <div style="height:14px"></div>
+  <div class="label" data-i18n="manualIp">IP-Adresse manuell</div>
+  <div class="row"><input type="text" id="manualIp" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"><button id="manualGo" class="btn-primary" data-i18n="connect">Verbinden</button></div>
+</div></div>
+
+<div class="modal hidden" id="radioModal" role="dialog" aria-modal="true" aria-labelledby="radH"><div class="sheet">
+  <div class="sheet-h"><div><h2 id="radH" data-i18n="addStation">Sender hinzufügen</h2><small><span data-i18n="used">Belegt:</span> <span id="pcount">0/6</span> · <span data-i18n="localOnly">nur auf diesem Gerät gespeichert</span></small></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input type="text" id="rq" placeholder="Sender suchen, z. B. Deutschlandfunk" data-i18n-attr="placeholder=searchPh" enterkeyhint="search" autocomplete="off"></div>
+  <div id="rres" style="margin-top:8px"></div>
+  <div class="group" style="margin-top:18px">
+    <div class="label" data-i18n="ownUrl">Eigene Stream-Adresse</div>
+    <input type="text" id="mName" placeholder="Name" style="margin-bottom:8px">
+    <div class="row"><input type="text" id="mUrl" placeholder="http://…" inputmode="url" autocomplete="off"><button id="mAdd" data-i18n="add">Hinzufügen</button></div>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setH"><div class="sheet">
+  <div class="sheet-h"><div><h2 id="setH" data-i18n="settings">Einstellungen</h2></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg settabs" id="setTabs" role="tablist"><button data-v="set" class="on" data-i18n="tabSettings">Einstellungen</button><button data-v="setup" data-i18n="tabSetup">Einrichtung</button><button data-v="about" data-i18n="tabAbout">Über</button></div>
+  <div class="group" data-tab="set" id="ampSettings">
+    <p class="needs-on hidden" id="ampSettingsHint" data-i18n="ampHint">Diese Einstellungen liest der SA30 nur im eingeschalteten Zustand aus. Schalte ihn ein, um sie zu sehen und zu ändern.</p>
+    <div class="label" data-i18n="brightness">Display-Helligkeit</div>
+    <div class="seg" id="brightness"><button data-v="0" data-i18n="off">Aus</button><button data-v="1" data-i18n="dimmed">Gedimmt</button><button data-v="2" data-i18n="bright">Hell</button></div>
+    <div class="label" data-i18n="phono">Phono-Tonabnehmer</div>
+    <div class="seg" id="phono"><button data-v="0">MM</button><button data-v="1">MC</button></div>
+    <div class="label" data-i18n="autoStandby">Auto-Standby ohne Signal</div>
+    <div class="select"><select id="autoshutdown" aria-label="Auto-Standby" data-i18n-attr="aria-label=autoStandby"><option value="" disabled>–</option><option value="0" data-i18n="off">Aus</option><option value="1" data-i18n="min20">20 Min.</option><option value="2" data-i18n="min30">30 Min.</option><option value="3" data-i18n="h1">1 Std.</option><option value="4" data-i18n="h2">2 Std.</option><option value="5" data-i18n="h4">4 Std.</option></select></div>
+    <div class="label"><span data-i18n="maxVol">Maximale Lautstärke</span> <b id="maxvolval">–</b></div>
+    <input type="range" id="maxvol" min="20" max="99" step="1" aria-label="Maximale Lautstärke" data-i18n-attr="aria-label=maxVol">
+    <div class="label"><span data-i18n="maxVolStream">Maximale Lautstärke bei Streaming (NET/USB)</span> <b id="maxvol_streamval">–</b></div>
+    <input type="range" id="maxvol_stream" min="20" max="99" step="1" aria-label="Maximale Lautstärke bei Streaming" data-i18n-attr="aria-label=maxVolStream">
+  </div>
+  <div class="group" data-tab="set">
+    <div class="label" data-i18n="inputsCfg">Eingänge anzeigen &amp; umbenennen</div>
+    <div id="inputCfg"></div>
+  </div>
+  <div class="group" data-tab="setup">
+    <div class="label" data-i18n="musicServer">Musikserver</div>
+    <div id="msBox"><p class="sub" style="margin:0"><span class="spin"></span></p></div>
+  </div>
+  <div class="group" data-tab="set">
+    <div class="label">Sprache · Language</div>
+    <div class="seg" id="langSeg"><button data-v="auto" data-i18n="langAuto">Automatisch</button><button data-v="de" lang="de">Deutsch</button><button data-v="en" lang="en">English</button></div>
+  </div>
+  <div class="group" data-tab="setup">
+    <div class="label" data-i18n="device">Gerät</div>
+    <dl id="info"></dl>
+  </div>
+  <div class="group" data-tab="setup">
+    <div class="label" data-i18n="setupGroup">Einrichtung</div>
+    <p class="sub" style="font-size:14px;margin:0 0 12px" data-i18n="setupGroupText">Verstärker, Webradio-Sender und Musikserver Schritt für Schritt einrichten.</p>
+    <button id="restartOnb" style="width:100%" data-i18n="restartOnb">Einrichtungsassistent starten</button>
+  </div>
+  <div class="group about" data-tab="about">
+    <div class="about-head"><img src="/icon.svg?v=__SA30_BUILD__" alt="" class="about-icon"><div><b>SA30 Remote</b><small>v__SA30_VERSION__ · vibedadventures</small></div></div>
+    <h3 data-i18n="aboutH">Warum es SA30 Remote gibt</h3>
+    <p data-i18n="aboutP1">Ich liebe den Klang und die Kraft meines SA30. Bei der Bedienung wollte ich aber mehr: eine App, die genau zu mir passt. Also habe ich mir meine eigene Fernbedienung gebaut: simpel, schnell und mit genau den Funktionen, die ich jeden Tag brauche.</p>
+    <div class="about-points">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><circle cx="15.5" cy="14" r="3"/><path d="M6.5 12h4M6.5 15.5h3M7 8l9-4.5"/></svg><span data-i18n="aboutPt1">Radio starten – ohne Umwege</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span data-i18n="aboutPt2">Musik aus der eigenen Bibliothek – direkt auf den SA30</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="aboutPt3">Ein schlankes, intuitives Interface – und sonst nichts</span></div>
+    </div>
+    <blockquote class="about-quote"><b data-i18n-html="aboutClaim">Kleine Apps,<br>die ein echtes<br>Problem lösen.</b><span data-i18n="aboutClaimText">Auf vibedadventures teste ich, wie weit man mit KI in der Gestaltung und Entwicklung kleiner Helfer wirklich kommt. Jedes Projekt löst ein konkretes Problem – SA30 Remote ist eins davon.</span></blockquote>
+    <p class="no-app" data-i18n="aboutCoffee">Wenn dir SA30 Remote den Alltag mit deinem SA30 schöner macht, freue ich mich riesig über einen Kaffee.</p>
+    <div class="about-links">
+      <a class="btn-primary no-app" href="https://buymeacoffee.com/chpusch" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H17M8 2.5v2.5M12 2.5v2.5"/></svg><span data-i18n="aboutCoffeeBtn">Kaffee spendieren</span></a>
+      <a class="pill-btn" href="https://vibedadventures.de" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>vibedadventures.de</span></a>
+    </div>
+    <p class="hint" style="margin:14px 0 0" data-i18n="aboutThanks">Danke fürs Ausprobieren und viel Spaß beim Hören!</p>
+  </div>
+  <div class="group" data-tab="about">
+    <div class="label" data-i18n="legal">Rechtliches</div>
+    <p class="sub" style="font-size:14px;margin:0 0 12px" data-i18n="legalShort">Inoffizielles Projekt, Nutzung auf eigene Gefahr. PolyForm Noncommercial 1.0.0: frei für private, nicht kommerzielle Nutzung.</p>
+    <button id="legalShow" style="width:100%" data-i18n="legalShow">Hinweise &amp; Haftungsausschluss anzeigen</button>
+  </div>
+  <div class="group" data-tab="setup">
+    <div class="label" data-i18n="diag">Diagnose</div>
+    <p class="sub" style="font-size:14px;margin:0 0 12px" data-i18n="diagText">Zeigt, was der Verstärker wirklich antwortet – hilfreich, wenn ein Wert nicht stimmt.</p>
+    <div class="row"><button id="diagBtn" style="flex:1" data-i18n="diagBtn">Diagnose erstellen</button><button id="diagCopy" class="hidden" data-i18n="copy">Kopieren</button></div>
+    <textarea id="diagOut" class="hidden" readonly></textarea>
+  </div>
+</div></div>
+
+<div id="lib" class="lib hidden" role="dialog" aria-modal="true" aria-labelledby="libTitle">
+  <header class="lib-top" id="libTop">
+    <div class="lib-bar">
+      <button class="icon hidden" id="libBack" aria-label="Zurück" data-i18n-attr="aria-label=back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div style="flex:1;min-width:0"><span class="eyebrow" id="libEyebrow">Jellyfin</span><h2 id="libTitle" data-i18n="library">Bibliothek</h2></div>
+      <button class="icon" id="libClose" aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="lib-row" id="libRootBar">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="text" id="libQ" placeholder="Interpreten, Alben, Titel" data-i18n-attr="placeholder=libSearchPh" enterkeyhint="search" autocomplete="off"></div>
+      <div class="tabs" id="libTabs"><button data-v="home" data-i18n="home">Start</button><button data-v="albums" data-i18n="albums">Alben</button><button data-v="artists" data-i18n="artists">Interpreten</button><button data-v="playlists" data-i18n="playlists">Playlists</button></div>
+    </div>
+  </header>
+  <div class="lib-body" id="libBody"><div class="lib-in" id="libIn"></div></div>
+  <div class="mini hidden" id="mini">
+    <div class="cv" id="miniCv"></div>
+    <button class="tt" id="miniTxt"><b id="miniTitle"></b><small id="miniSub"></small></button>
+    <div class="mvol"><button id="miniDown" aria-label="Leiser" data-i18n-attr="aria-label=volDown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button><b id="miniVol">–</b><button id="miniUp" aria-label="Lauter" data-i18n-attr="aria-label=volUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button></div>
+    <button class="mpp" id="miniPP" aria-label="Play/Pause"><svg viewBox="0 0 24 24" fill="currentColor" id="miniPPIcon"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="miniNext" aria-label="Weiter" data-i18n-attr="aria-label=next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <span class="bar" id="miniBar"></span>
+  </div>
+</div>
+
+<div class="modal hidden" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="suH"><div class="sheet">
+  <div class="sheet-h"><div><h2 id="suH" data-i18n="setupMusic">Musikserver einrichten</h2><small data-i18n="suSub">Jellyfin, Navidrome &amp; Co. oder UPnP/DLNA</small></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg" id="suKind" style="margin-bottom:12px"><button data-v="url" class="on" data-i18n="suKindUrl">Server-Adresse</button><button data-v="dlna" data-i18n="suKindDlna">UPnP/DLNA</button></div>
+  <div class="group" id="suUrlGroup">
+    <div class="label" data-i18n="suAddr">Adresse des Musikservers</div>
+    <div class="row"><input type="text" id="suUrl" placeholder="https://jellyfin.example.de" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="suCheck" data-i18n="suCheck">Prüfen</button></div>
+    <div class="hint" data-i18n="suAddrHint">Jellyfin, Navidrome oder ein anderer Subsonic-Server: so, wie du ihn im Browser öffnest, z. B. https://musik.example.de oder 192.168.1.10:4533.</div>
+  </div>
+  <div class="group hidden" id="suDlnaGroup">
+    <div class="label" data-i18n="suDlnaH">Medienserver im Heimnetz</div>
+    <button id="suFind" style="width:100%" data-i18n="suFind">Im Heimnetz suchen</button>
+    <div id="suFoundList" style="margin-top:10px"></div>
+    <div class="label" style="margin-top:14px" data-i18n="suDlnaManual">Oder Adresse eingeben</div>
+    <div class="row"><input type="text" id="suDlnaIn" placeholder="192.168.1.10" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="suDlnaCheck" data-i18n="suCheck">Prüfen</button></div>
+    <div class="hint" data-i18n="suDlnaHint">IP-Adresse des Servers, IP-Adresse mit Port (z. B. 192.168.1.5:9000) oder die volle Adresse seiner Gerätebeschreibung (…/description.xml). Bei IP und Port probiert SA30 Remote die üblichen Adressen selbst. Ohne Port nur die Ports bekannter Server (MiniDLNA, Plex, Twonky, Jellyfin, FRITZ!Box …). MinimServer und Serviio brauchen die volle Adresse.</div>
+  </div>
+  <div id="suInfo" style="margin:-2px 0 12px"></div>
+  <div id="suStep2" class="hidden">
+    <div class="group" id="suAuthGroup">
+      <div class="label" data-i18n="suLogin">Anmeldung</div>
+      <div class="seg" id="suAuth"><button data-v="user" class="on" data-i18n="suUserPw">Benutzer &amp; Passwort</button><button data-v="apikey" data-i18n="suApiKey">API-Schlüssel</button></div>
+      <div id="suUserFields">
+        <input type="text" id="suUser" class="su-field" placeholder="Benutzername" data-i18n-attr="placeholder=suUserPh" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input type="password" id="suPass" class="su-field" placeholder="Passwort" data-i18n-attr="placeholder=suPassPh" autocomplete="current-password">
+        <div class="hint" id="suUserHint" data-i18n="suUserHint">Das Passwort wird nicht gespeichert, nur ein Zugangs-Token für diesen Benutzer. Tipp: ein eigener Jellyfin-Benutzer ohne Administratorrechte.</div>
+      </div>
+      <div id="suKeyFields" class="hidden">
+        <input type="password" id="suKey" class="su-field" placeholder="API-Schlüssel" data-i18n-attr="placeholder=suApiKey" autocomplete="off">
+        <input type="text" id="suKeyUser" class="su-field" placeholder="Benutzer (optional)" data-i18n-attr="placeholder=suKeyUserPh" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint" id="suKeyHint" data-i18n="suKeyHint">Jellyfin: Dashboard → API-Schlüssel. Ein API-Schlüssel hat Administratorrechte. Ohne Benutzer wird die Bibliothek des ersten Administrators gezeigt.</div>
+      </div>
+      <div class="hint hidden" id="suKeep" data-i18n="suKeep">Leer lassen, um die bestehende Anmeldung zu behalten.</div>
+    </div>
+    <div class="group">
+      <div class="label" data-i18n="suStream">Adresse für den SA30</div>
+      <div class="seg" id="suStreamSeg"><button data-v="same" class="on" data-i18n="suSame">Wie oben</button><button data-v="other" data-i18n="suOther">Andere Adresse</button></div>
+      <input type="text" id="suStreamUrl" class="su-field hidden" placeholder="http://192.168.1.10:8096" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="hint" data-i18n="suStreamHint">Der SA30 holt die Musik selbst. Erreicht er die Adresse oben nicht (Domain nur außerhalb des Heimnetzes, eigenes Zertifikat), hier die Adresse im Heimnetz eintragen.</div>
+      <div class="su-sugg hidden" id="suSugg"></div>
+    </div>
+    <button class="btn-primary" id="suSave" style="width:100%;padding:14px" data-i18n="suSave">Verbinden und speichern</button>
+    <div id="suErr"></div>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="queueModal" role="dialog" aria-modal="true" aria-labelledby="qH"><div class="sheet">
+  <div class="sheet-h"><div><h2 id="qH" data-i18n="queue">Warteschlange</h2><small id="qSub"></small></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="qbar">
+    <button id="qRepeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h16"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span data-i18n="repeat">Wiederholen</span></button>
+    <button id="qClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span data-i18n="clear">Leeren</span></button>
+  </div>
+  <div id="qList"></div>
+</div></div>
+
+<div class="modal hidden" id="menuModal" role="dialog" aria-modal="true" aria-label="Menü"><div class="sheet">
+  <div class="sheet-h"><div class="menu-h" id="menuHead"></div><button class="icon" data-close aria-label="Schließen" data-i18n-attr="aria-label=close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="menu" id="menuList"></div>
+</div></div>
+
+<div id="legal" class="legal hidden" role="dialog" aria-modal="true" aria-labelledby="legalH"><div class="legal-card">
+  <div class="onb-steps hidden" id="legalSteps"></div>
+  <div class="legal-head">
+    <div class="legal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M12 8v5M12 16.5v.01"/></svg></div>
+    <div class="legal-title"><span class="eyebrow hidden" id="legalStep"></span><h2 id="legalH" data-i18n="legalH">Bitte vor der Nutzung lesen</h2><small data-i18n="legalSub">Wichtige Hinweise zu SA30 Remote</small></div>
+    <div class="seg legal-lang" id="legalLang" role="group" aria-label="Sprache · Language"><button data-v="de" lang="de" aria-label="Deutsch">DE</button><button data-v="en" lang="en" aria-label="English">EN</button></div>
+  </div>
+  <div class="legal-text" tabindex="0" data-i18n-html="legalBody"></div>
+  <label class="legal-check" id="legalCheckRow"><input type="checkbox" id="legalOk"><span data-i18n="legalCheck">Ich habe die Hinweise gelesen und nutze SA30 Remote auf eigene Gefahr.</span></label>
+  <button class="btn-primary" id="legalAccept" disabled data-i18n="legalAccept">Zustimmen und verbinden</button>
+  <button id="legalClose" class="hidden" data-i18n="close">Schließen</button>
+</div></div>
+
+<div id="onb" class="legal onb hidden" role="dialog" aria-modal="true" aria-labelledby="onbH"><div class="legal-card onb-card">
+  <div class="onb-steps" id="onbSteps"></div>
+  <div class="legal-head">
+    <div class="legal-icon" id="onbIcon"></div>
+    <div class="legal-title"><span class="eyebrow" id="onbStepN"></span><h2 id="onbH"></h2><small id="onbSub"></small></div>
+  </div>
+  <div class="onb-body" id="onbBody"></div>
+  <div class="onb-foot"><button id="onbBack" data-i18n="back">Zurück</button><span></span><button class="link" id="onbSkip"></button><button class="btn-primary" id="onbNext"></button></div>
+</div></div>
+
+<script>
+// In der App (iOS/macOS, WKWebView mit Kennung SA30RemoteApp/<Version>): kein Zoomen, kein Markieren,
+// Haptik über die App (Nachricht an webkit.messageHandlers.sa30), Hintergrund meldet die App (sa30Pause/sa30Resume).
+const APP=/SA30RemoteApp\//.test(navigator.userAgent);
+if(APP){document.documentElement.classList.add("app");
+  document.querySelector('meta[name=viewport]').content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"}
+const haptic=k=>{if(APP)try{webkit.messageHandlers.sa30.postMessage(k||"tap")}catch(e){}};
+const INPUTS=[[6,"CD"],[11,"NET/USB"],[1,"PHONO"],[2,"AUX"],[13,"ARC"],[3,"PVR"],[4,"AV"],[5,"STB"],[7,"BD"],[8,"SAT"],[9,"GAME"]];
+const $=id=>document.getElementById(id);
+const BUILD="__SA30_BUILD__";
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// ---- Sprache (Deutsch/Englisch): automatisch nach Browser, umstellbar in den Einstellungen ----
+const L={de:{
+  tabSettings:"Einstellungen",tabSetup:"Einrichtung",tabAbout:"Über",aboutH:"Warum es SA30 Remote gibt",
+  aboutP1:"Ich liebe den Klang und die Kraft meines SA30. Bei der Bedienung wollte ich aber mehr: eine App, die genau zu mir passt. Also habe ich mir meine eigene Fernbedienung gebaut: simpel, schnell und mit genau den Funktionen, die ich jeden Tag brauche.",
+  aboutPt1:"Radio starten – ohne Umwege",aboutPt2:"Musik aus der eigenen Bibliothek – direkt auf den SA30",aboutPt3:"Ein schlankes, intuitives Interface – und sonst nichts",
+  aboutClaim:"Kleine Apps,<br>die ein echtes<br>Problem lösen.",
+  aboutClaimText:"Auf vibedadventures teste ich, wie weit man mit KI in der Gestaltung und Entwicklung kleiner Helfer wirklich kommt. Jedes Projekt löst ein konkretes Problem – SA30 Remote ist eins davon.",
+  aboutCoffee:"Wenn dir SA30 Remote den Alltag mit deinem SA30 schöner macht, freue ich mich riesig über einen Kaffee.",aboutCoffeeBtn:"Kaffee spendieren",
+  aboutThanks:"Danke fürs Ausprobieren und viel Spaß beim Hören!",
+  onbStep:"Schritt {i} von 4",onbNext:"Weiter",later:"Später",skip:"Überspringen",letsGo:"Los geht’s",
+  onbH_amp:"Verstärker verbinden",onbSub_amp:"SA30 Remote sucht deinen SA30 im Heimnetz.",onbAmpOk:"Verbunden mit {n} · {ip}",
+  onbH_radio:"Webradio",onbSub_radio:"Optional: bis zu 6 Lieblingssender, gespeichert nur auf diesem Gerät.",
+  onbMine:"Deine Sender · {n}/6",onbNoneYet:"Noch keine. Mit + übernehmen, mit ▶ am SA30 probehören.",
+  onbH_music:"Eigene Musik",onbSub_music:"Optional: deine Musik aus Jellyfin, Navidrome & Co. oder von einem UPnP/DLNA-Server über den SA30 abspielen.",
+  onbH_done:"Alles bereit",onbSub_done:"Viel Spaß mit deinem SA30.",onbAmp:"Verstärker",notSet:"nicht eingerichtet",stationsN:"{n} Sender",none:"keine",
+  onbLater:"Alles lässt sich später unter Einstellungen ändern, dort startet auch dieser Assistent erneut.",
+  setupGroup:"Einrichtung",setupGroupText:"Verstärker, Webradio-Sender und Musikserver Schritt für Schritt einrichten.",restartOnb:"Einrichtungsassistent starten",
+  scanOther:"Anderes Netz durchsuchen",scanOtherHint:"Die ersten drei Zahlen der IP-Adressen in deinem Heimnetz, z. B. 192.168.1.x (siehe Router oder WLAN-Einstellungen des Handys).",search:"Suchen",scannedNets:"Durchsucht: {n}",
+  suSub:"Jellyfin, Navidrome & Co. oder UPnP/DLNA",suKindUrl:"Server-Adresse",suKindDlna:"UPnP/DLNA",suDlnaH:"Medienserver im Heimnetz",suFind:"Im Heimnetz suchen",
+  suFindAgain:"Erneut suchen",suSearching:"Suche …",suDlnaManual:"Oder Adresse eingeben",
+  suDlnaHint:"IP-Adresse des Servers, IP-Adresse mit Port (z. B. 192.168.1.5:9000) oder die volle Adresse seiner Gerätebeschreibung (…/description.xml). Bei IP und Port probiert SA30 Remote die üblichen Adressen selbst. Ohne Port nur die Ports bekannter Server (MiniDLNA, Plex, Twonky, Jellyfin, FRITZ!Box …). MinimServer und Serviio brauchen die volle Adresse.",
+  suNoneFound:"Kein Medienserver gefunden. Läuft er im selben Netz? Sonst unten seine IP-Adresse eingeben.",
+  suNatHint:"SA30 Remote läuft hier in einem Docker-Netz mit eigener Adressübersetzung. Viele Medienserver findet die Suche dann nicht. Gib unten IP-Adresse und Port ein (z. B. 192.168.1.5:9365) oder die Adresse der Gerätebeschreibung. Die iOS- oder Mac-App findet den Server: Antippen trägt dort die Adresse ins Eingabefeld ein.",
+  suUserHintSS:"Ohne API-Schlüssel speichert SA30 Remote ein aus dem Passwort gebildetes Token; es wirkt wie ein Passwort. Besser: API-Schlüssel (Navidrome ab 0.65).",
+  suKeyHintSS:"Navidrome: Spieler (Players) → Spieler öffnen oder anlegen → „API-Schlüssel erzeugen“ → kopieren → speichern.",
+  playAll:"Alle abspielen",kind_folder:"Ordner",
+  ownMusic:"Eigene Musik",notNow:"Nicht jetzt",ownMusicText:"Spiele deine eigene Musik über den SA30 ab: aus Jellyfin, Navidrome & Co. oder einem UPnP/DLNA-Server wie MinimServer. Der SA30 holt sie direkt vom Musikserver.",
+  setupMusic:"Musikserver einrichten",musicServer:"Musikserver",suAddr:"Adresse des Musikservers",
+  suAddrHint:"Jellyfin, Navidrome oder ein anderer Subsonic-Server: so, wie du ihn im Browser öffnest, z. B. https://musik.example.de oder 192.168.1.10:4533.",suCheck:"Prüfen",
+  suLogin:"Anmeldung",suUserPw:"Benutzer & Passwort",suApiKey:"API-Schlüssel",suUserPh:"Benutzername",suPassPh:"Passwort",
+  suUserHint:"Das Passwort wird nicht gespeichert, nur ein Zugangs-Token für diesen Benutzer. Tipp: ein eigener Jellyfin-Benutzer ohne Administratorrechte.",
+  suKeyUserPh:"Benutzer (optional)",suKeyHint:"Jellyfin: Dashboard → API-Schlüssel. Ein API-Schlüssel hat Administratorrechte. Ohne Benutzer wird die Bibliothek des ersten Administrators gezeigt.",
+  suKeep:"Leer lassen, um die bestehende Anmeldung zu behalten.",suStream:"Adresse für den SA30",suSame:"Wie oben",suOther:"Andere Adresse",
+  suStreamHint:"Der SA30 holt die Musik selbst. Erreicht er die Adresse oben nicht (Domain nur außerhalb des Heimnetzes, eigenes Zertifikat), hier die Adresse im Heimnetz eintragen.",
+  suSave:"Verbinden und speichern",suFound:"{n} gefunden ({k}{v})",suUseLocal:"Vorschlag von Jellyfin übernehmen: {u}",suConnecting:"Verbinde …",
+  suDone:"Verbunden mit {s} als {u}",msEnv:"Über Umgebungsvariablen eingerichtet (in der App nicht änderbar)",msUser:"Benutzer {u}",
+  msChange:"Ändern",msRemove:"Trennen",msRemoveQ:"Musikserver trennen? Die Anmeldung wird gelöscht und bei Jellyfin abgemeldet.",msRemoved:"Musikserver getrennt",
+  music:"Musik",library:"Bibliothek",libOpen:"Bibliothek ›",libSearchPh:"Interpreten, Alben, Titel",home:"Start",albums:"Alben",artists:"Interpreten",playlists:"Playlists",
+  sec_latest:"Zuletzt hinzugefügt",sec_folders:"Ordner",sec_favorites:"Favoriten",sec_random:"Zufällig entdecken",sec_playlists:"Playlists",sec_artists:"Interpreten",sec_albums:"Alben",sec_tracks:"Titel",sec_appears:"Mitwirkend auf",
+  kind_album:"Album",kind_playlist:"Playlist",kind_artist:"Interpret",all:"Alle",play:"Abspielen",shuffle:"Zufall",moreActions:"Weitere Aktionen",
+  playNext:"Als Nächstes spielen",playLast:"Zur Warteschlange hinzufügen",goAlbum:"Zum Album",goArtist:"Zum Interpreten",
+  queuedNext:"Wird als Nächstes gespielt",queuedEnd:"Zur Warteschlange hinzugefügt",queue:"Warteschlange",queueEmpty:"Die Warteschlange ist leer.",repeat:"Wiederholen",clear:"Leeren",
+  tracksN:"{n} Titel",tracksN1:"1 Titel",albumsN:"{n} Alben",albumsN1:"1 Album",min:"{m} Min.",hMin:"{h} Std. {m} Min.",sortBy:"Sortieren",sort_name:"Name",sort_added:"Zuletzt hinzugefügt",sort_artist:"Interpret",sort_year:"Jahr",
+  libEmpty:"Hier ist noch nichts.",noResults:"Nichts gefunden für „{q}“",loadFail:"Laden fehlgeschlagen",loading:"Lädt …",disc:"CD {n}",back:"Zurück",position:"Position",
+  pausedQueue:"Angehalten · Warteschlange bereit",
+  notConnected:"Nicht verbunden",powerOff:"Ausschalten",powerOn:"Einschalten",amp:"Verstärker",chooseAmp:"Verstärker wählen",settings:"Einstellungen",
+  connecting:"Verbinde …",offWait:"Einen Moment, die Verbindung zum Verstärker wird aufgebaut.",retrying:"Neuer Versuch läuft automatisch",findAmp:"Verstärker suchen",
+  standbyText:"Tippe auf den Schalter, um den Verstärker einzuschalten.",volume:"Lautstärke",volDown:"Leiser",volUp:"Lauter",mute:"Stumm",muteOn:"Stumm an",
+  headphones:"Kopfhörer",nowPlaying:"Läuft gerade",prev:"Zurück",next:"Weiter",input:"Eingang",edit:"Bearbeiten",done:"Fertig",addStationBtn:"+ Sender hinzufügen",
+  sound:"Klang",center:"Mitte",balLeft:"{n} dB links",balRight:"{n} dB rechts",roomEq:"Raumkorrektur",reading:"wird gelesen …",readingOpt:"– wird gelesen –",
+  eqHint:"Dirac wurde noch nicht eingemessen.",eqReadHint:"Am SA30 erscheint dabei kurz das Dirac-Menü.",readingDirac:"wird ausgelesen …",dacFilter:"DAC-Filter",currentInput:"aktueller Eingang",off:"Aus",on:"An",
+  directHint:"Nur bei analogen Eingängen verfügbar.",foot:"Inoffizielles Projekt · nicht mit Arcam oder Harman verbunden",
+  devsInNet:"Geräte im Netzwerk",close:"Schließen",scanNet:"Netzwerk durchsuchen",manualIp:"IP-Adresse manuell",connect:"Verbinden",
+  addStation:"Sender hinzufügen",used:"Belegt:",localOnly:"nur auf diesem Gerät gespeichert",searchPh:"Sender suchen, z. B. Deutschlandfunk",
+  ownUrl:"Eigene Stream-Adresse",add:"Hinzufügen",
+  ampHint:"Diese Einstellungen liest der SA30 nur im eingeschalteten Zustand aus. Schalte ihn ein, um sie zu sehen und zu ändern.",
+  brightness:"Display-Helligkeit",dimmed:"Gedimmt",bright:"Hell",phono:"Phono-Tonabnehmer",autoStandby:"Auto-Standby ohne Signal",
+  min20:"20 Min.",min30:"30 Min.",h1:"1 Std.",h2:"2 Std.",h4:"4 Std.",maxVol:"Maximale Lautstärke",maxVolStream:"Maximale Lautstärke bei Streaming (NET/USB)",inputsCfg:"Eingänge anzeigen & umbenennen",
+  langAuto:"Automatisch",device:"Gerät",legal:"Rechtliches",legalShort:"Inoffizielles Projekt, Nutzung auf eigene Gefahr. PolyForm Noncommercial 1.0.0: frei für private, nicht kommerzielle Nutzung.",
+  legalShow:"Hinweise & Haftungsausschluss anzeigen",diag:"Diagnose",diagText:"Zeigt, was der Verstärker wirklich antwortet – hilfreich, wenn ein Wert nicht stimmt.",
+  diagBtn:"Diagnose erstellen",diagReading:"Lese Gerät aus …",diagAgain:"Neu erstellen",copy:"Kopieren",copied:"Kopiert ✓",
+  legalH:"Bitte vor der Nutzung lesen",legalSub:"Wichtige Hinweise zu SA30 Remote",
+  legalCheck:"Ich habe die Hinweise gelesen und nutze SA30 Remote auf eigene Gefahr.",legalAccept:"Zustimmen und verbinden",
+  legalBody:`<p><b>SA30 Remote ist ein inoffizielles, privates Projekt mit offenem Quellcode.</b> Es wird nicht von Arcam, Harman oder Dirac entwickelt, unterstützt oder geprüft und steht in keiner Verbindung zu diesen Unternehmen. Alle Marken- und Produktnamen gehören ihren jeweiligen Inhabern.</p>
+    <h3>Nutzung auf eigene Gefahr</h3>
+    <ul>
+      <li>Die App steuert deinen Verstärker über dessen Netzwerk-Steuerschnittstelle. Software- oder Bedienfehler, Netzwerkprobleme oder unerwartetes Verhalten des Geräts lassen sich nicht ausschließen.</li>
+      <li>Zum Schutz von Lautsprechern und Gehör wurde darauf geachtet, dass sich die Lautstärke nur bewusst verstellen lässt: am Griff ziehen oder mit − / +. Ganz ausschließen lassen sich Fehler dennoch nicht; eine Gewähr oder Haftung dafür wird nicht übernommen (siehe unten).</li>
+      <li>Die App verändert keine Firmware. Sie nutzt nur die vom Hersteller dokumentierte Steuerschnittstelle und für das Webradio den Standard UPnP.</li>
+    </ul>
+    <h3>Keine Gewährleistung, keine Haftung</h3>
+    <p>Die Software wird kostenlos und „wie besehen“ zur Verfügung gestellt, ohne ausdrückliche oder stillschweigende Gewährleistung, etwa für Funktionsfähigkeit, Fehlerfreiheit oder Eignung für einen bestimmten Zweck.</p>
+    <p>Soweit gesetzlich zulässig, übernehmen die Mitwirkenden des Projekts keine Haftung für Schäden jeglicher Art, insbesondere an Verstärker, Lautsprechern, Kopfhörern oder anderen Geräten, für Gehörschäden, Datenverlust oder Folgeschäden. Unberührt bleibt die gesetzlich zwingende Haftung, insbesondere bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit.</p>
+    <h3>Drittanbieter und Datenschutz</h3>
+    <p>Die Sendersuche nutzt das freie Verzeichnis radio-browser.info, die Radiostreams kommen von den jeweiligen Sendern. Für deren Inhalte und Verfügbarkeit wird keine Verantwortung übernommen.</p>
+    <p>Ist ein eigener Musikserver (z. B. Jellyfin) eingerichtet, liest SA30 Remote mit dem dort hinterlegten Zugang die Bibliothek; der SA30 holt die Titel direkt vom Musikserver.</p>
+    <p>SA30 Remote sendet keine Daten an die Mitwirkenden des Projekts. Deine Lieblingssender und Anzeige-Einstellungen werden nur in diesem Browser gespeichert.</p>
+    <p class="legal-small">Es gilt die PolyForm Noncommercial License 1.0.0 (Datei LICENSE im Projekt): Nutzung, Änderung und Weitergabe für private und andere nicht kommerzielle Zwecke sind erlaubt, kommerzielle Nutzung nur nach Absprache. Dieser Hinweis wird auf jedem Gerät einmal bestätigt und ist jederzeit unter Einstellungen → Rechtliches nachlesbar.</p>`,
+  serverRetry:"Keine Verbindung zum SA30-Remote-Server – versuche erneut …",serverLost:"Keine Verbindung zum SA30-Remote-Server …",
+  newVersion:"Neue Version {v} – wird geladen …",showInput:"{n} anzeigen",error:"Fehler",starting:"Starte „{n}“ …",
+  saveFail:"Konnte nicht speichern (privater Modus?)",dup:"Schon in deinen Sendern",full:"Alle 6 Plätze belegt – entferne erst einen Sender",
+  addedAt:"„{n}“ auf Platz {i}",noStations:"Noch keine Sender. Füge bis zu 6 Lieblingssender hinzu – sie werden nur auf diesem Gerät gespeichert.",
+  remove:"Entfernen",searchFull:"Sender suchen · 6/6 belegt",addStationN:"+ Sender hinzufügen  ·  {n}/6",searching:"Suche …",searchFailed:"Suche fehlgeschlagen",
+  hits:"{n} Treffer",nothing:"Nichts gefunden",popularIn:"Beliebt in {c}",preview:"Probehören",toMine:"Zu meinen Sendern",
+  needUrl:"Bitte eine Adresse mit http:// oder https:// eingeben",scanning:"Suche im Netzwerk …",
+  noDevice:"Kein Gerät gefunden. Ist der SA30 im selben Netz und nicht im tiefen Standby? Sonst die IP-Adresse unten eintragen.",
+  scanAgain:"Erneut suchen",badIp:"Ungültige IP-Adresse",
+  appVersion:"App-Version",model:"Modell",firmware:"Firmware",ip:"IP",samplerate:"Samplerate",signal:"Signal",present:"vorhanden",noSignal:"kein Signal",
+  procMode:"Prozessor-Modus",active:"aktiv",offLc:"aus",pluggedIn:"eingesteckt",no:"nein",tempOut:"Temperatur Endstufe",tempLifter:"Temperatur Lifter",
+  protection:"Schutzschaltung",fault:"Fehler!",
+  readingDev:"Lese Gerät aus",poweredOn:"Eingeschaltet",unreachable:"Nicht erreichbar",connectingTo:"Verbinde mit {h} …",noDevSel:"Kein Gerät ausgewählt",
+  ampUnreachable:"Verstärker nicht erreichbar",noAmpSel:"Kein Verstärker ausgewählt",oneMoment:"Einen Moment bitte.",
+  lostText:"Keine Antwort von {h}. Ist der SA30 am Netzschalter ausgeschaltet oder ist Netzwerk-Standby deaktiviert? Sobald er wieder antwortet, geht es hier automatisch weiter.",
+  connText:"Die Verbindung zum Verstärker wird aufgebaut. Klappt das nicht, prüfe Netzwerk-Standby am SA30 oder wähle ein anderes Gerät.",
+  pickText:"Suche deinen Arcam SA30 im Netzwerk oder gib seine IP-Adresse ein.",otherDevice:"Anderes Gerät wählen",
+  live:"Live",stopped:"Gestoppt",playback:"Wiedergabe",nothingActive:"Nichts aktiv",switching:"wird umgeschaltet …",diracOn:"Dirac aktiv · {n}",diracOff:"Dirac aus",
+  rejected:"SA30 hat „{c}“ abgelehnt: {r}",eq_failed:"Dirac konnte nicht umgeschaltet werden. Details unter Einstellungen → Diagnose.",
+  cc:{0:"Power",1:"Display",8:"RC5",13:"Lautstärke",14:"Mute",15:"Direct",29:"Eingang",55:"Dirac/Raum-EQ",59:"Balance",88:"Auto-Standby",89:"Phono MM/MC",97:"DAC-Filter",102:"Max. Lautstärke",103:"Max. Streaming-Lautstärke"},
+  ac:{130:"Zone ungültig",131:"Befehl unbekannt",132:"Wert nicht erkannt",133:"gerade nicht möglich (z. B. Setup-Menü offen)",134:"falsche Datenlänge"},
+  e:{
+    music_dns:"„{d}“ wurde nicht gefunden (DNS). Eine Domain aus dem Heimnetz? Läuft SA30 Remote in Docker, in der .env `SA30_DNS` auf den DNS-Server im Heimnetz setzen (z. B. Router oder Pi-hole) und den Container neu starten. Oder die IP-Adresse des Servers eintragen, z. B. `http://192.168.1.10:8096`.",
+    music_tls:"Das https-Zertifikat von „{d}“ wird nicht akzeptiert (selbst signiert?). Die http-Adresse im Heimnetz verwenden, z. B. `http://192.168.1.10:8096`.",
+    music_timeout:"„{d}“ antwortet nicht. Läuft der Server, stimmt der Port?",music_not_jellyfin:"Unter {d} antwortet kein Jellyfin-Server.",
+    music_login:"Anmeldung abgelehnt: Benutzername, Passwort oder API-Schlüssel falsch.",music_login_needed:"Bitte anmelden (Benutzername und Passwort oder API-Schlüssel).",
+    music_env_locked:"Der Musikserver ist über Umgebungsvariablen eingerichtet und lässt sich nur dort ändern.",
+    music_bad_url:"Ungültige Adresse",music_bad_stream_url:"Ungültige Adresse für den SA30 (mit http:// oder https://).",
+    music_not_supported:"Unter {d} antwortet kein unterstützter Musikserver (Jellyfin, Navidrome/Subsonic). Für UPnP/DLNA oben „UPnP/DLNA“ wählen.",
+    music_not_subsonic:"Unter {d} antwortet kein Subsonic-Server.",music_not_dlna:"Unter {d} meldet sich kein UPnP-Medienserver.",
+    music_login_method:"Diese Anmeldeart unterstützt der Server nicht. Bitte die andere wählen (API-Schlüssel bzw. Benutzer & Passwort).",
+    music_unreachable:"Musikserver nicht erreichbar",music_auth:"Der Musikserver lehnt den Zugang ab. Unter Einstellungen → Musikserver neu anmelden.",music_error:"Fehler vom Musikserver",
+    music_user:"Benutzer auf dem Musikserver nicht gefunden",music_not_found:"Nicht gefunden",music_empty:"Keine abspielbaren Titel",music_off:"Kein Musikserver eingerichtet",
+    music_amp_off:"Der SA30 ist im Standby",music_format:"Dieses Format spielt der SA30 nicht ab (über 384 kHz, mehr als 24 Bit, Mehrkanal oder Dolby/DTS). Lass es im Medienserver in Stereo umwandeln.",music_other_input:"Der SA30 steht auf einem anderen Eingang",music_queue_full:"Die Warteschlange ist voll",
+    music_failed:"Mehrere Titel ließen sich nicht abspielen. Details unter Einstellungen → Diagnose.",
+    not_connected:"Nicht mit dem Verstärker verbunden",station_unreachable:"Sender nicht erreichbar",
+    upnp_unavailable:"Der Streaming-Teil des SA30 meldet sich nicht (UPnP). Ist Netzwerk-Standby aktiv?",upnp_rejected:"Der SA30 hat den Stream abgelehnt",
+    upnp_failed:"UPnP-Fehler",playlist_empty:"Die Playlist des Senders enthält keinen Stream",directory_unreachable:"Senderverzeichnis nicht erreichbar",
+    forbidden_origin:"Befehl abgelehnt: kommt nicht von der SA30-Remote-Oberfläche",bad_request:"Ungültige Eingabe",invalid_url:"Ungültige Stream-Adresse"}
+},en:{
+  tabSettings:"Settings",tabSetup:"Setup",tabAbout:"About",aboutH:"Why SA30 Remote exists",
+  aboutP1:"I love the sound and the power of my SA30. But for controlling it, I wanted more: an app that fits me exactly. So I built my own remote: simple, fast and with exactly the features I use every day.",
+  aboutPt1:"Start the radio – no detours",aboutPt2:"Music from your own library – straight to the SA30",aboutPt3:"A lean, intuitive interface – and nothing else",
+  aboutClaim:"Small apps<br>that solve<br>a real problem.",
+  aboutClaimText:"On vibedadventures I test how far you can really get with AI in designing and building small helpers. Every project solves a concrete problem – SA30 Remote is one of them.",
+  aboutCoffee:"If SA30 Remote makes life with your SA30 a little nicer, I’d be thrilled about a coffee.",aboutCoffeeBtn:"Buy me a coffee",
+  aboutThanks:"Thanks for trying it out, and enjoy listening!",
+  onbStep:"Step {i} of 4",onbNext:"Next",later:"Later",skip:"Skip",letsGo:"Let’s go",
+  onbH_amp:"Connect your amplifier",onbSub_amp:"SA30 Remote looks for your SA30 on your home network.",onbAmpOk:"Connected to {n} · {ip}",
+  onbH_radio:"Web radio",onbSub_radio:"Optional: up to 6 favourite stations, saved on this device only.",
+  onbMine:"Your stations · {n}/6",onbNoneYet:"None yet. Add with +, preview on the SA30 with ▶.",
+  onbH_music:"Your own music",onbSub_music:"Optional: play your music from Jellyfin, Navidrome & co. or a UPnP/DLNA server on the SA30.",
+  onbH_done:"All set",onbSub_done:"Enjoy your SA30.",onbAmp:"Amplifier",notSet:"not set up",stationsN:"{n} stations",none:"none",
+  onbLater:"Everything can be changed later under Settings, where you can also run this assistant again.",
+  setupGroup:"Setup",setupGroupText:"Set up the amplifier, web radio stations and music server step by step.",restartOnb:"Run setup assistant",
+  scanOther:"Search another network",scanOtherHint:"The first three numbers of the IP addresses on your home network, e.g. 192.168.1.x (see your router or the phone's Wi-Fi settings).",search:"Search",scannedNets:"Searched: {n}",
+  suSub:"Jellyfin, Navidrome & co. or UPnP/DLNA",suKindUrl:"Server address",suKindDlna:"UPnP/DLNA",suDlnaH:"Media server on your network",suFind:"Search home network",
+  suFindAgain:"Search again",suSearching:"Searching …",suDlnaManual:"Or enter an address",
+  suDlnaHint:"IP address of the server, IP address with port (e.g. 192.168.1.5:9000) or the full address of its device description (…/description.xml). With IP and port, SA30 Remote tries the usual addresses itself. Without a port, only the ports of well-known servers (MiniDLNA, Plex, Twonky, Jellyfin, FRITZ!Box …). MinimServer and Serviio need the full address.",
+  suNoneFound:"No media server found. Is it on the same network? Otherwise enter its IP address below.",
+  suNatHint:"SA30 Remote runs here in a Docker network with its own address translation. The search then misses many media servers. Enter the IP address and port below (e.g. 192.168.1.5:9365) or the address of the device description. The iOS or Mac app finds the server: tapping it there puts the address into the input field.",
+  suUserHintSS:"Without an API key, SA30 Remote stores a token derived from the password; it works like a password. Better: an API key (Navidrome 0.65 or later).",
+  suKeyHintSS:"Navidrome: Players → open or create a player → “Generate API key” → copy → save.",
+  playAll:"Play all",kind_folder:"Folder",
+  ownMusic:"Your own music",notNow:"Not now",ownMusicText:"Play your own music on the SA30: from Jellyfin, Navidrome & co. or a UPnP/DLNA server such as MinimServer. The SA30 fetches it directly from the music server.",
+  setupMusic:"Set up music server",musicServer:"Music server",suAddr:"Address of the music server",
+  suAddrHint:"Jellyfin, Navidrome or another Subsonic server: the address you open it with in the browser, e.g. https://music.example.com or 192.168.1.10:4533.",suCheck:"Check",
+  suLogin:"Sign in",suUserPw:"User & password",suApiKey:"API key",suUserPh:"User name",suPassPh:"Password",
+  suUserHint:"The password is not stored, only an access token for this user. Tip: a dedicated Jellyfin user without administrator rights.",
+  suKeyUserPh:"User (optional)",suKeyHint:"Jellyfin: Dashboard → API Keys. An API key has administrator rights. Without a user, the library of the first administrator is shown.",
+  suKeep:"Leave empty to keep the current sign-in.",suStream:"Address for the SA30",suSame:"Same as above",suOther:"Other address",
+  suStreamHint:"The SA30 fetches the music itself. If it cannot reach the address above (domain only resolvable outside your home network, own certificate), enter the address on your home network here.",
+  suSave:"Connect and save",suFound:"{n} found ({k}{v})",suUseLocal:"Use Jellyfin's suggestion: {u}",suConnecting:"Connecting …",
+  suDone:"Connected to {s} as {u}",msEnv:"Set up via environment variables (cannot be changed in the app)",msUser:"User {u}",
+  msChange:"Change",msRemove:"Disconnect",msRemoveQ:"Disconnect the music server? The sign-in is deleted and signed out from Jellyfin.",msRemoved:"Music server disconnected",
+  music:"Music",library:"Library",libOpen:"Library ›",libSearchPh:"Artists, albums, tracks",home:"Home",albums:"Albums",artists:"Artists",playlists:"Playlists",
+  sec_latest:"Recently added",sec_folders:"Folders",sec_favorites:"Favourites",sec_random:"Discover",sec_playlists:"Playlists",sec_artists:"Artists",sec_albums:"Albums",sec_tracks:"Tracks",sec_appears:"Appears on",
+  kind_album:"Album",kind_playlist:"Playlist",kind_artist:"Artist",all:"See all",play:"Play",shuffle:"Shuffle",moreActions:"More actions",
+  playNext:"Play next",playLast:"Add to queue",goAlbum:"Go to album",goArtist:"Go to artist",
+  queuedNext:"Playing next",queuedEnd:"Added to queue",queue:"Queue",queueEmpty:"The queue is empty.",repeat:"Repeat",clear:"Clear",
+  tracksN:"{n} tracks",tracksN1:"1 track",albumsN:"{n} albums",albumsN1:"1 album",min:"{m} min",hMin:"{h} h {m} min",sortBy:"Sort",sort_name:"Name",sort_added:"Recently added",sort_artist:"Artist",sort_year:"Year",
+  libEmpty:"Nothing here yet.",noResults:"Nothing found for “{q}”",loadFail:"Loading failed",loading:"Loading …",disc:"Disc {n}",back:"Back",position:"Position",
+  pausedQueue:"Stopped · queue ready",
+  notConnected:"Not connected",powerOff:"Switch off",powerOn:"Switch on",amp:"Amplifier",chooseAmp:"Choose amplifier",settings:"Settings",
+  connecting:"Connecting …",offWait:"One moment, connecting to the amplifier.",retrying:"Retrying automatically",findAmp:"Find amplifier",
+  standbyText:"Tap the button to switch the amplifier on.",volume:"Volume",volDown:"Volume down",volUp:"Volume up",mute:"Mute",muteOn:"Muted",
+  headphones:"Headphones",nowPlaying:"Now playing",prev:"Previous",next:"Next",input:"Input",edit:"Edit",done:"Done",addStationBtn:"+ Add station",
+  sound:"Sound",center:"Centre",balLeft:"{n} dB left",balRight:"{n} dB right",roomEq:"Room correction",reading:"reading …",readingOpt:"– reading –",
+  eqHint:"Dirac has not been calibrated yet.",eqReadHint:"The Dirac menu briefly appears on the SA30.",readingDirac:"reading …",dacFilter:"DAC filter",currentInput:"current input",off:"Off",on:"On",
+  directHint:"Only available on analogue inputs.",foot:"Unofficial project · not affiliated with Arcam or Harman",
+  devsInNet:"Devices on your network",close:"Close",scanNet:"Search network",manualIp:"Enter IP address manually",connect:"Connect",
+  addStation:"Add station",used:"Used:",localOnly:"saved on this device only",searchPh:"Search stations, e.g. BBC Radio 3",
+  ownUrl:"Custom stream URL",add:"Add",
+  ampHint:"The SA30 only reports these settings while it is switched on. Switch it on to view and change them.",
+  brightness:"Display brightness",dimmed:"Dimmed",bright:"Bright",phono:"Phono cartridge",autoStandby:"Auto standby without signal",
+  min20:"20 min",min30:"30 min",h1:"1 h",h2:"2 h",h4:"4 h",maxVol:"Maximum volume",maxVolStream:"Maximum volume when streaming (NET/USB)",inputsCfg:"Show & rename inputs",
+  langAuto:"Automatic",device:"Device",legal:"Legal",legalShort:"Unofficial project, use at your own risk. PolyForm Noncommercial 1.0.0: free for private, non-commercial use.",
+  legalShow:"Show notice & disclaimer",diag:"Diagnostics",diagText:"Shows what the amplifier actually answers – helpful when a value looks wrong.",
+  diagBtn:"Create diagnostics",diagReading:"Reading device …",diagAgain:"Create again",copy:"Copy",copied:"Copied ✓",
+  legalH:"Please read before use",legalSub:"Important information about SA30 Remote",
+  legalCheck:"I have read this notice and use SA30 Remote at my own risk.",legalAccept:"Agree and connect",
+  legalBody:`<p><b>SA30 Remote is an unofficial, private project with public source code.</b> It is not developed, supported or reviewed by Arcam, Harman or Dirac and is not affiliated with these companies in any way. All trademarks and product names belong to their respective owners.</p>
+    <h3>Use at your own risk</h3>
+    <ul>
+      <li>The app controls your amplifier through its network control interface. Software or operating errors, network problems or unexpected behaviour of the device cannot be ruled out.</li>
+      <li>To protect speakers and hearing, care has been taken that the volume can only be changed deliberately: by dragging the handle or with − / +. Errors still cannot be ruled out entirely; no warranty or liability is accepted for this (see below).</li>
+      <li>The app does not modify any firmware. It only uses the control interface documented by the manufacturer and, for web radio, the UPnP standard.</li>
+    </ul>
+    <h3>No warranty, no liability</h3>
+    <p>The software is provided free of charge and “as is”, without any express or implied warranty, for example of functionality, freedom from errors or fitness for a particular purpose.</p>
+    <p>To the extent permitted by law, the contributors to the project accept no liability for damage of any kind, in particular to amplifiers, speakers, headphones or other equipment, for hearing damage, data loss or consequential damage. Liability that cannot be excluded by law, in particular for intent and gross negligence and for injury to life, body or health, remains unaffected.</p>
+    <h3>Third parties and privacy</h3>
+    <p>The station search uses the free directory radio-browser.info; the radio streams come from the respective broadcasters. No responsibility is taken for their content or availability.</p>
+    <p>If your own music server (e.g. Jellyfin) is set up, SA30 Remote reads the library with the access configured there; the SA30 fetches the tracks directly from the music server.</p>
+    <p>SA30 Remote does not send any data to the project's contributors. Your favourite stations and display settings are stored in this browser only.</p>
+    <p class="legal-small">The PolyForm Noncommercial License 1.0.0 applies (file LICENSE in the project): use, modification and sharing for private and other non-commercial purposes are allowed; commercial use only by agreement. This notice is confirmed once on each device and can be read again at any time under Settings → Legal.</p>`,
+  serverRetry:"No connection to the SA30 Remote server – retrying …",serverLost:"No connection to the SA30 Remote server …",
+  newVersion:"New version {v} – loading …",showInput:"Show {n}",error:"Error",starting:"Starting “{n}” …",
+  saveFail:"Could not save (private mode?)",dup:"Already in your stations",full:"All 6 slots are taken – remove a station first",
+  addedAt:"“{n}” added to slot {i}",noStations:"No stations yet. Add up to 6 favourites – they are saved on this device only.",
+  remove:"Remove",searchFull:"Search stations · 6/6 used",addStationN:"+ Add station  ·  {n}/6",searching:"Searching …",searchFailed:"Search failed",
+  hits:"{n} results",nothing:"Nothing found",popularIn:"Popular in {c}",preview:"Preview",toMine:"Add to my stations",
+  needUrl:"Please enter a URL starting with http:// or https://",scanning:"Searching the network …",
+  noDevice:"No device found. Is the SA30 on the same network and not in deep standby? Otherwise enter its IP address below.",
+  scanAgain:"Search again",badIp:"Invalid IP address",
+  appVersion:"App version",model:"Model",firmware:"Firmware",ip:"IP",samplerate:"Sample rate",signal:"Signal",present:"present",noSignal:"no signal",
+  procMode:"Processor mode",active:"active",offLc:"off",pluggedIn:"plugged in",no:"no",tempOut:"Output stage temperature",tempLifter:"Lifter temperature",
+  protection:"Protection circuit",fault:"Fault!",
+  readingDev:"Reading device",poweredOn:"On",unreachable:"Unreachable",connectingTo:"Connecting to {h} …",noDevSel:"No device selected",
+  ampUnreachable:"Amplifier unreachable",noAmpSel:"No amplifier selected",oneMoment:"One moment please.",
+  lostText:"No answer from {h}. Is the SA30 switched off at the mains, or is network standby disabled? As soon as it answers again, this page continues automatically.",
+  connText:"Connecting to the amplifier. If this does not work, check network standby on the SA30 or choose another device.",
+  pickText:"Find your Arcam SA30 on the network or enter its IP address.",otherDevice:"Choose another device",
+  live:"Live",stopped:"Stopped",playback:"Playing",nothingActive:"Nothing playing",switching:"switching …",diracOn:"Dirac on · {n}",diracOff:"Dirac off",
+  rejected:"SA30 rejected “{c}”: {r}",eq_failed:"Could not switch Dirac. Details under Settings → Diagnostics.",
+  cc:{0:"Power",1:"Display",8:"RC5",13:"Volume",14:"Mute",15:"Direct",29:"Input",55:"Dirac/room EQ",59:"Balance",88:"Auto standby",89:"Phono MM/MC",97:"DAC filter",102:"Max. volume",103:"Max. streaming volume"},
+  ac:{130:"invalid zone",131:"unknown command",132:"value not recognised",133:"not possible right now (e.g. setup menu open)",134:"wrong data length"},
+  e:{
+    music_dns:"“{d}” was not found (DNS). A domain from your home network? If SA30 Remote runs in Docker, set `SA30_DNS` in .env to your home network's DNS server (e.g. router or Pi-hole) and restart the container. Or enter the server's IP address, e.g. `http://192.168.1.10:8096`.",
+    music_tls:"The https certificate of “{d}” is not accepted (self-signed?). Use the http address on your home network, e.g. `http://192.168.1.10:8096`.",
+    music_timeout:"“{d}” does not answer. Is the server running, is the port right?",music_not_jellyfin:"No Jellyfin server answers at {d}.",
+    music_login:"Sign-in rejected: wrong user name, password or API key.",music_login_needed:"Please sign in (user name and password or API key).",
+    music_env_locked:"The music server is set up via environment variables and can only be changed there.",
+    music_bad_url:"Invalid address",music_bad_stream_url:"Invalid address for the SA30 (with http:// or https://).",
+    music_not_supported:"No supported music server answers at {d} (Jellyfin, Navidrome/Subsonic). For UPnP/DLNA choose “UPnP/DLNA” above.",
+    music_not_subsonic:"No Subsonic server answers at {d}.",music_not_dlna:"No UPnP media server answers at {d}.",
+    music_login_method:"The server does not support this sign-in method. Please choose the other one (API key or user & password).",
+    music_unreachable:"Music server unreachable",music_auth:"The music server rejects the access. Sign in again under Settings → Music server.",music_error:"Error from the music server",
+    music_user:"User not found on the music server",music_not_found:"Not found",music_empty:"No playable tracks",music_off:"No music server set up",
+    music_amp_off:"The SA30 is in standby",music_format:"The SA30 does not play this format (above 384 kHz, more than 24 bits, multichannel or Dolby/DTS). Have your media server convert it to stereo.",music_other_input:"The SA30 is on another input",music_queue_full:"The queue is full",
+    music_failed:"Several tracks could not be played. Details under Settings → Diagnostics.",
+    not_connected:"Not connected to the amplifier",station_unreachable:"Station unreachable",
+    upnp_unavailable:"The SA30's streaming module does not respond (UPnP). Is network standby enabled?",upnp_rejected:"The SA30 rejected the stream",
+    upnp_failed:"UPnP error",playlist_empty:"The station's playlist contains no stream",directory_unreachable:"Station directory unreachable",
+    forbidden_origin:"Command rejected: not sent from the SA30 Remote page",bad_request:"Invalid input",invalid_url:"Invalid stream URL"}
+}};
+let langPref="auto",LANG="de";
+try{langPref=localStorage.getItem("sa30lang")||"auto"}catch(e){}
+const autoLang=()=>((navigator.languages&&navigator.languages[0])||navigator.language||"de").toLowerCase().startsWith("de")?"de":"en";
+const t=(k,v)=>{let s=L[LANG][k]??L.de[k]??k;if(v)for(const n in v)s=s.split("{"+n+"}").join(v[n]);return s};
+// Einzahl/Mehrzahl: „1 Album“, „2 Alben“
+const tN=(k,n)=>t(n===1?k+"1":k,{n});
+function applyI18n(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el=>el.innerHTML=t(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-attr]").forEach(el=>el.dataset.i18nAttr.split(",").forEach(p=>{const[a,k]=p.split("=");el.setAttribute(a,t(k))}));
+  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===langPref));
+  document.querySelectorAll("#legalLang button").forEach(b=>b.classList.toggle("on",b.dataset.v===LANG));
+}
+function setLang(p){
+  langPref=p;LANG=p==="auto"?autoLang():p;try{localStorage.setItem("sa30lang",p)}catch(e){}
+  applyI18n();
+  if(typeof render==="function"){inputsKey=presetKey=eqKey="";render();refreshAddButtons();
+    if(!$("setModal").classList.contains("hidden"))renderInputCfg();
+    if($("rres").children.length&&!$("radioModal").classList.contains("hidden"))search($("rq").value.trim());else $("rres").innerHTML="";
+    if(libOpen())renderLib(true);shelfLoaded=false;qRev=-1;if(MS)renderMS()}
+}
+LANG=langPref==="auto"?autoLang():langPref;applyI18n();
+document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>setLang(b.dataset.v));
+document.querySelectorAll("#legalLang button").forEach(b=>b.onclick=()=>setLang(b.dataset.v));
+// Fehlermeldungen des Servers: über den Code in der eigenen Sprache, sonst der Text des Servers
+// errRaw: Text mit `Code`-Stellen (der Einrichtungsdialog zeigt sie als Code), errText ohne (Hinweise unten)
+const errRaw=j=>{const m=j&&L[LANG].e[j.code];if(!m)return (j&&j.error)||t("error");
+  return m.includes("{d}")?m.split("{d}").join(j.detail||""):m+(j.detail?" ("+j.detail+")":"")};
+const errText=j=>errRaw(j).replace(/`/g,"");
+// Land für „Beliebt in …“: Region der Browser-Sprache (de-AT -> AT), sonst passend zur Sprache
+function country(){
+  for(const l of navigator.languages||[navigator.language||""]){const m=/^[a-z]{2,3}-([a-z]{2})$/i.exec(l);if(m)return m[1].toUpperCase()}
+  const b=((navigator.language||"de").slice(0,2)).toLowerCase();
+  return {de:"DE",en:"GB",fr:"FR",it:"IT",es:"ES",nl:"NL",pl:"PL",da:"DK",sv:"SE",nb:"NO",fi:"FI",pt:"PT",cs:"CZ"}[b]||"DE"}
+const countryName=c=>{try{return new Intl.DisplayNames([LANG],{type:"region"}).of(c)}catch(e){return c}};
+let S={},cfg={};
+try{cfg=JSON.parse(localStorage.getItem("sa30cfg")||"{}")}catch(e){}
+cfg.hidden=cfg.hidden||[];cfg.names=cfg.names||{};
+const saveCfg=()=>{try{localStorage.setItem("sa30cfg",JSON.stringify(cfg))}catch(e){}};
+const label=c=>cfg.names[c]||(INPUTS.find(i=>i[0]==c)||[0,"?"])[1];
+const ICON={play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  playSm:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  amp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="7" width="19" height="10" rx="2"/><circle cx="16.5" cy="12" r="2.5"/><path d="M6 11h4M6 13.5h2"/></svg>'};
+
+function cmd(action,value){if(!accepted)return Promise.resolve();haptic(action==="volume"?"tick":"tap");return fetch("/api/cmd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,value})})}
+
+// Trennlinie unter der Kopfzeile, sobald gescrollt wird
+addEventListener("scroll",()=>document.querySelector(".top").classList.toggle("scrolled",scrollY>4),{passive:true});
+
+// ---- live state ----
+let es,errSeen;
+function connectES(){
+  es=new EventSource("/events");
+  es.onmessage=e=>{const d=JSON.parse(e.data);if(newVersion(d))return;
+    // Ablehnungen des SA30 anzeigen (nicht die alte beim ersten Laden)
+    if(d.cmd_error){if(errSeen!==undefined&&d.cmd_error.t!==errSeen)toast(cmdErrText(d.cmd_error),6000);errSeen=d.cmd_error.t}
+    else if(errSeen===undefined)errSeen=null;
+    Object.assign(S,d);render()};
+  es.onerror=()=>{showBanner(t("serverRetry"));};
+  es.onopen=()=>render();
+}
+function cmdErrText(c){
+  if(c.code==="eq_failed")return t("eq_failed");
+  if(c.code==="rejected")return t("rejected",{c:L[LANG].cc[c.cc]||"0x"+c.cc.toString(16),r:L[LANG].ac[c.ac]||"Code 0x"+c.ac.toString(16)});
+  return c.msg}
+// ---- Haftungshinweis: auf jedem Gerät einmal bestätigen, erst danach Verbindung zum Verstärker ----
+const LEGAL_V="3";  // bei inhaltlichen Änderungen erhöhen -> muss erneut bestätigt werden
+let accepted=false;
+try{accepted=localStorage.getItem("sa30legal")===LEGAL_V}catch(e){}
+const legalOpen=()=>!$("legal").classList.contains("hidden");
+function setInert(on){document.querySelectorAll("body > *:not(#legal):not(script)").forEach(el=>el.toggleAttribute("inert",on))}
+function showLegal(readOnly){
+  $("legalCheckRow").classList.toggle("hidden",readOnly);$("legalAccept").classList.toggle("hidden",readOnly);
+  $("legalClose").classList.toggle("hidden",!readOnly);$("legalOk").checked=false;$("legalAccept").disabled=true;
+  const wiz=!readOnly&&!onbDone();$("legalSteps").classList.toggle("hidden",!wiz);$("legalStep").classList.toggle("hidden",!wiz);
+  if(wiz){stepBar($("legalSteps"),0);$("legalStep").textContent=t("onbStep",{i:1})}
+  $("legal").classList.remove("hidden");$("legal").querySelector(".legal-text").scrollTop=0;setInert(true);
+  document.documentElement.classList.add("lock");
+}
+function hideLegal(){$("legal").classList.add("hidden");setInert(false);lock()}
+$("legalOk").onchange=()=>{$("legalAccept").disabled=!$("legalOk").checked};
+$("legalAccept").onclick=()=>{
+  if(!$("legalOk").checked)return;
+  accepted=true;try{localStorage.setItem("sa30legal",LEGAL_V)}catch(e){}
+  hideLegal();connectES();
+  if(!onbDone())startOnb();
+};
+$("legalClose").onclick=hideLegal;
+$("legalShow").onclick=()=>showLegal(true);
+if(accepted)connectES();else showLegal(false);
+// Nach einem Deployment hat der Server einen anderen Build -> Seite einmal neu laden
+function newVersion(d){
+  if(!d.build||d.build===BUILD)return false;
+  let tried=null;try{tried=sessionStorage.getItem("sa30reload")}catch(e){}
+  if(tried===d.build)return false;
+  try{sessionStorage.setItem("sa30reload",d.build)}catch(e){}
+  toast(t("newVersion",{v:d.app_version||""}),5000);setTimeout(()=>location.reload(),700);return true}
+// Seite im Hintergrund (Tab gewechselt, Handy gesperrt): nach 30 s abmelden, damit der Server die
+// Verbindung zum SA30 trennen kann und der Verstärker in den Standby darf. Beim Zurückkehren neu verbinden.
+let pauseT,paused=false;
+function pauseES(){clearTimeout(pauseT);paused=true;if(es)es.close()}
+function resumeES(){clearTimeout(pauseT);
+  if(paused||(es&&es.readyState===2)){paused=false;connectES()}
+  fetch("/api/state",{cache:"no-store"}).then(r=>r.json()).then(newVersion).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{
+  if(!accepted)return;
+  if(document.visibilityState!=="visible"){clearTimeout(pauseT);pauseT=setTimeout(pauseES,30000);return}
+  resumeES()});
+// App: geht sie in den Hintergrund, sofort abmelden (iOS hält sie sonst eingefroren mit offener Verbindung)
+window.sa30Pause=()=>{if(accepted)pauseES()};
+window.sa30Resume=()=>{if(accepted&&paused)resumeES()};
+function showBanner(t){$("banner").innerHTML=t?'<span class="spin"></span>':"";$("banner").append(t||"");$("banner").classList.toggle("hidden",!t)}
+
+// ---- volume dial ----
+const A0=-135,A1=135,R=102,C=120,NT=41;
+let localVol=null,volLock=0,volTimer=null,pending=null;
+// Obergrenze des SA30; auf NET/USB gilt zusätzlich die maximale Streaming-Lautstärke
+const maxv=()=>Math.min(S.maxvol||99,S.input===11&&S.maxvol_stream?S.maxvol_stream:99);
+function pt(a,r=R){const t=(a-90)*Math.PI/180;return[C+r*Math.cos(t),C+r*Math.sin(t)]}
+(function buildTicks(){let h="";for(let i=0;i<NT;i++){const a=A0+(A1-A0)*i/(NT-1),maj=i%10===0,[x0,y0]=pt(a,maj?108:110),[x1,y1]=pt(a,118);
+  h+=`<line class="tick${maj?" major":""}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`}$("ticks").innerHTML=h})();
+const ticks=[...document.querySelectorAll(".tick")];
+function drawVol(v){
+  const f=Math.max(0,Math.min(1,v/maxv())),a=A0+(A1-A0)*f,[x0,y0]=pt(A0),[x,y]=pt(a);
+  $("arc").setAttribute("d",f<=0.001?"":`M ${x0} ${y0} A ${R} ${R} 0 ${a-A0>180?1:0} 1 ${x} ${y}`);
+  $("knob").style.setProperty("--rot",a+"deg");
+  $("thumb").setAttribute("cx",x.toFixed(2));$("thumb").setAttribute("cy",y.toFixed(2));
+  ticks.forEach((t,i)=>t.classList.toggle("lit",f>0&&i/(NT-1)<=f+1e-6));
+  $("volnum").textContent=v;$("vol").setAttribute("aria-valuenow",v);
+}
+function setVol(v){
+  v=Math.max(0,Math.min(maxv(),Math.round(v)));localVol=v;volLock=Date.now();drawVol(v);
+  pending=v;if(!volTimer)volTimer=setTimeout(()=>{volTimer=null;cmd("volume",pending)},110);
+}
+// Ziehen nur am Griff (aktuelle Lautstärke) und nur relativ: ein Tipp irgendwo auf die Skala darf nie springen
+const dial=$("vol");let drag=null;
+function polar(e){
+  const b=dial.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+  let a=Math.atan2(y,x)*180/Math.PI+90;if(a>180)a-=360;return{a,r:Math.hypot(x,y)/(b.width/2)};
+}
+function onHandle(e){
+  const {a,r}=polar(e),cur=localVol??S.volume??0,curA=A0+(A1-A0)*cur/maxv();
+  let d=Math.abs(a-curA);if(d>180)d=360-d;
+  return r>0.4&&r<1.15&&d<=24;   // Ring-Bereich, höchstens 24° neben dem Griff
+}
+// Totzone: erst nach ein paar Grad Drehung entlang des Rings geht es los. Wer nur über den Griff wischt
+// (vor allem quer zum Ring), dreht nichts.
+const DEAD=6;
+dial.addEventListener("pointerdown",e=>{
+  if(!onHandle(e))return;
+  drag={last:polar(e).a,acc:0,v0:localVol??S.volume??0,live:false,x0:e.clientX,y0:e.clientY};
+  dial.classList.add("drag");dial.setPointerCapture(e.pointerId);e.preventDefault()});
+dial.addEventListener("pointermove",e=>{
+  if(!drag){dial.classList.toggle("grab",e.pointerType==="mouse"&&onHandle(e));return}
+  const a=polar(e).a;let d=a-drag.last;if(d>180)d-=360;if(d<-180)d+=360;drag.last=a;
+  if(!drag.live){
+    drag.acc+=d;
+    if(Math.abs(drag.acc)>=DEAD){drag.live=true;drag.acc=0;drag.v0=localVol??S.volume??0}   // ab hier zählen, kein Sprung
+    else if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>24)endDrag();                   // quer gewischt: abbrechen
+    return}
+  // Drehung in Lautstärke umrechnen, an den Enden festhalten (kein „Aufwickeln“ über den Anschlag)
+  const k=(A1-A0)/maxv();drag.acc=Math.max(-drag.v0*k,Math.min((maxv()-drag.v0)*k,drag.acc+d));
+  const v=Math.round(drag.v0+drag.acc/k);if(v!==(localVol??S.volume))setVol(v);else volLock=Date.now()});
+const endDrag=()=>{drag=null;dial.classList.remove("drag")};
+dial.addEventListener("pointerup",endDrag);
+dial.addEventListener("pointercancel",endDrag);
+$("volup").onclick=()=>setVol((localVol??S.volume??0)+1);
+$("voldown").onclick=()=>setVol((localVol??S.volume??0)-1);
+$("mute").onclick=()=>{S.mute=!S.mute;render();cmd("mute","toggle")};
+document.addEventListener("keydown",e=>{
+  if(legalOpen()){if(e.key==="Escape"&&accepted)hideLegal();return}
+  if(onbOpen())return;
+  if(e.key==="Escape"){if(openModal())closeAll();else if(libOpen())history.back();return}
+  // Sicherheit: keine Tastenkürzel für Lautstärke oder Stumm (versehentlich laut), nur Ziehen am Griff und −/+
+});
+
+// ---- power ----
+$("powerOn").onclick=()=>cmd("power","on");
+$("powerSmall").onclick=()=>cmd("power","off");
+
+// ---- inputs ----
+let inputsKey="";
+function renderInputs(){
+  const key=JSON.stringify([S.input,cfg]);if(key===inputsKey)return;inputsKey=key;
+  const box=$("inputs");box.innerHTML="";
+  INPUTS.filter(i=>!cfg.hidden.includes(i[0])).forEach(([c])=>{
+    const b=document.createElement("button");b.textContent=label(c);b.className=S.input===c?"on":"";b.title=label(c);
+    b.onclick=()=>{S.input=c;render();cmd("input",c)};box.appendChild(b);
+  });
+}
+function renderInputCfg(){
+  const box=$("inputCfg");box.innerHTML="";
+  INPUTS.forEach(([c,n])=>{
+    const row=document.createElement("div");row.className="inrow";
+    const sw=document.createElement("label");sw.className="switch";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!cfg.hidden.includes(c);cb.setAttribute("aria-label",t("showInput",{n}));
+    cb.onchange=()=>{cfg.hidden=cb.checked?cfg.hidden.filter(x=>x!==c):[...cfg.hidden,c];saveCfg();render()};
+    sw.append(cb,document.createElement("i"));
+    const tx=document.createElement("input");tx.type="text";tx.value=cfg.names[c]||"";tx.placeholder=n;
+    tx.oninput=()=>{if(tx.value.trim())cfg.names[c]=tx.value.trim();else delete cfg.names[c];saveCfg();renderInputs()};
+    row.append(sw,tx);box.appendChild(row);
+  });
+}
+
+// ---- now playing ----
+const radioActive=()=>S.radio&&S.input===11;
+document.querySelectorAll(".transport button").forEach(b=>b.onclick=()=>{
+  let t=b.dataset.t;
+  if(musicActive()){mcmd(t==="playpause"?"toggle":t);return}
+  if(radioActive()){
+    if(t==="playpause"){if(S.net_status===2)post("/api/radio/stop",{});else playStation(S.radio);return}
+    const l=P;if(!l.length)return;const i=l.findIndex(p=>p.url===S.radio.url);
+    playStation(l[((i<0?0:i)+(t==="next"?1:-1)+l.length)%l.length]);return}
+  if(t==="playpause")t=S.net_status===2?"pause":"play";cmd("transport",t)});
+
+// ---- radio ----
+const MAXP=6;let editMode=false,presetKey="",P=[];
+try{P=JSON.parse(localStorage.getItem("sa30presets")||"[]");if(!Array.isArray(P))P=[]}catch(e){P=[]}
+P=P.slice(0,MAXP);
+async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)toast(errText(j));return r.ok}
+let toastT;function toast(t,ms=3500){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";el.setAttribute("role","status");document.body.append(el)}
+  el.textContent=t;el.classList.remove("hidden");el.style.animation="none";void el.offsetWidth;el.style.animation="";clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add("hidden"),ms)}
+function logoEl(st,el){const d=el||document.createElement("div");d.classList.add("logo");d.classList.remove("has");d.textContent="";d.style.backgroundImage="";
+  const letter=()=>{d.style.backgroundImage="";d.classList.remove("has");d.textContent=((st.name||"?").trim()[0]||"?").toUpperCase()};
+  if(st.favicon){const img=new Image();img.onload=()=>{d.textContent="";d.classList.add("has");d.style.backgroundImage=`url("${st.favicon.replace(/"/g,"%22")}")`};img.onerror=letter;img.src=st.favicon;letter()}else letter();
+  return d}
+async function playStation(st,el){if(el)el.classList.add("loading");toast(t("starting",{n:st.name}),20000);
+  const ok=await post("/api/radio/play",{station:st});if(el)el.classList.remove("loading");if(ok)toast("▶  "+st.name,1800)}
+function savePresets(l){P=l.slice(0,MAXP);try{localStorage.setItem("sa30presets",JSON.stringify(P))}catch(e){toast(t("saveFail"))}presetKey="";renderPresets();refreshAddButtons();if(onbOpen())renderOnbPresets()}
+function addPreset(st){const l=[...P];if(l.some(p=>p.url===st.url)){toast(t("dup"));return false}
+  if(l.length>=MAXP){toast(t("full"));return false}
+  l.push({name:st.name,url:st.url,favicon:st.favicon||"",codec:st.codec||""});savePresets(l);toast(t("addedAt",{n:st.name,i:l.length}),1800);return true}
+function refreshAddButtons(){document.querySelectorAll("#rres .res").forEach(r=>{const b=r.querySelector("button.add");
+  const has=P.some(p=>p.url===r.dataset.url);b.innerHTML=has?ICON.check:ICON.plus;b.classList.toggle("has",has);b.disabled=!has&&P.length>=MAXP});
+  $("pcount").textContent=P.length+"/"+MAXP}
+function renderPresets(){
+  const l=P,key=JSON.stringify([l,S.radio&&S.radio.url,S.input,S.net_status,editMode]);if(key===presetKey)return;presetKey=key;
+  const box=$("presets");box.innerHTML="";
+  if(!l.length)box.innerHTML='<p class="empty">'+esc(t("noStations"))+'</p>';
+  l.forEach((st,i)=>{const b=document.createElement("button");b.className="preset";
+    const on=radioActive()&&S.radio.url===st.url;
+    if(on)b.classList.add("on");
+    b.append(logoEl(st));const sp=document.createElement("span");
+    if(on&&S.net_status===2)sp.innerHTML='<span class="eq"><i></i><i></i><i></i></span>';
+    sp.append(st.name);b.append(sp);
+    if(editMode){
+      b.classList.add("edit");
+      const x=document.createElement("span");x.className="x";x.textContent="✕";x.title=t("remove");
+      x.onclick=e=>{e.stopPropagation();const n=[...l];n.splice(i,1);savePresets(n)};b.append(x);
+      const mv=document.createElement("div");mv.className="mv";
+      [["‹",-1],["›",1]].forEach(([t,d])=>{const m=document.createElement("span");m.textContent=t;
+        m.onclick=e=>{e.stopPropagation();const j=i+d;if(j<0||j>=l.length)return;const n=[...l];[n[i],n[j]]=[n[j],n[i]];savePresets(n)};mv.append(m)});
+      b.append(mv);
+    }else b.onclick=()=>playStation(st,b);
+    box.append(b)});
+  $("radioEdit").textContent=t(editMode?"done":"edit");$("radioEdit").classList.toggle("hidden",!l.length&&!editMode);
+  const full=l.length>=MAXP;$("radioAdd").textContent=full?t("searchFull"):t("addStationN",{n:l.length});
+}
+$("radioEdit").onclick=()=>{editMode=!editMode;presetKey="";renderPresets()};
+$("radioAdd").onclick=()=>{open("radioModal");if(!$("rres").children.length)search("")};
+let sT;$("rq").oninput=()=>{clearTimeout(sT);sT=setTimeout(()=>search($("rq").value.trim()),400)};
+let sSeq=0;
+async function search(q){const my=++sSeq,box=$("rres"),cc=country();box.innerHTML='<p class="sub"><span class="spin"></span>'+esc(t("searching"))+'</p>';
+  let r,j;try{r=await fetch("/api/radio/search?q="+encodeURIComponent(q)+"&country="+cc);j=await r.json()}catch(e){}
+  if(my!==sSeq)return;box.innerHTML="";
+  if(!r||!r.ok||!Array.isArray(j)){const p=document.createElement("p");p.className="sub";p.textContent=j&&j.code?errText(j):t("searchFailed");box.append(p);return}
+  const h=document.createElement("div");h.className="label";h.style.margin="14px 0 2px";h.textContent=q?(j.length?t("hits",{n:j.length}):t("nothing")):t("popularIn",{c:countryName(cc)});box.append(h);
+  j.forEach(st=>{const row=document.createElement("div");row.className="res";row.dataset.url=st.url;
+    const info=document.createElement("div"),nb=document.createElement("b"),sm=document.createElement("small");
+    nb.textContent=st.name;sm.textContent=[st.country,st.codec,st.bitrate?st.bitrate+" kbit/s":""].filter(Boolean).join(" · ");info.append(nb,sm);
+    const pl=document.createElement("button");pl.innerHTML=ICON.playSm;pl.title=t("preview");pl.setAttribute("aria-label",t("preview"));pl.onclick=()=>playStation(st);
+    const ad=document.createElement("button");ad.className="add";ad.title=t("toMine");ad.setAttribute("aria-label",t("toMine"));ad.onclick=()=>addPreset(st);
+    row.append(logoEl(st),info,pl,ad);box.append(row)});
+  refreshAddButtons();
+}
+$("mAdd").onclick=()=>{const url=$("mUrl").value.trim(),name=$("mName").value.trim();
+  if(!/^https?:\/\//.test(url)){toast(t("needUrl"));return}
+  if(addPreset({name:name||url.replace(/^https?:\/\//,"").split("/")[0],url})){$("mUrl").value="";$("mName").value=""}};
+
+// ---- sound & settings ----
+function seg(id,action,cur){
+  document.querySelectorAll("#"+id+" button").forEach(b=>{
+    b.classList.toggle("on",String(cur)===b.dataset.v);
+    b.onclick=()=>cmd(action,isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v);
+  });
+}
+const fill=el=>el.style.setProperty("--p",((el.value-el.min)/(el.max-el.min)*100)+"%");
+let balTimer;
+$("balance").oninput=e=>{const v=+e.target.value;$("balval").textContent=balText(v);clearTimeout(balTimer);balTimer=setTimeout(()=>cmd("balance",v),120)};
+$("balance").ondblclick=()=>{$("balance").value=0;cmd("balance",0)};
+const balText=v=>v===0?t("center"):v<0?t("balLeft",{n:-v}):t("balRight",{n:v});
+$("dac").onchange=e=>cmd("dac",+e.target.value);
+$("autoshutdown").onchange=e=>cmd("autoshutdown",+e.target.value);
+["maxvol","maxvol_stream"].forEach(id=>{
+  $(id).oninput=e=>{$(id+"val").textContent=e.target.value;fill(e.target)};
+  $(id).onchange=e=>cmd(id,+e.target.value)});
+
+// ---- Klang ein-/ausklappen (startet immer zugeklappt) ----
+$("soundToggle").onclick=()=>setSound(!$("sound").classList.contains("open"));
+function setSound(o){const c=$("sound");
+  c.classList.toggle("open",o);c.classList.remove("done");$("soundToggle").setAttribute("aria-expanded",o);
+  const inner=c.querySelector(".fold-in");if(o)inner.removeAttribute("inert");else inner.setAttribute("inert","");
+  clearTimeout(foldT);if(o)foldT=setTimeout(()=>c.classList.add("done"),380);
+  if(o)requestEQ()}
+let foldT,soundInput;
+// Dirac: Der SA30 verrät den Zustand des aktuellen Eingangs erst nach einem Druck auf die DIRAC-Taste. Deshalb liest
+// die App ihn nur beim Aufklappen von „Klang“ aus (und nach einem Eingangswechsel, solange „Klang“ offen ist).
+let eqAsked=null,eqWasReading=false,eqFailed=null;
+const soundOpen=()=>$("sound").classList.contains("open");
+function requestEQ(){
+  if(!accepted||!S.connected||S.power!==true||S.roomeq!=null||S.eq_reading||S.eq_busy||eqAsked===S.input)return;
+  eqAsked=S.input;cmd("eq_read")}
+
+// ---- modals ----
+const openModal=()=>document.querySelector(".modal:not(.hidden)");
+function lock(){document.documentElement.classList.toggle("lock",!!openModal()||libOpen())}
+function open(id){$(id).classList.remove("hidden");lock()}
+function close(m){m.classList.add("hidden");lock()}
+function closeAll(){document.querySelectorAll(".modal").forEach(m=>m.classList.add("hidden"));lock()}
+document.querySelectorAll(".modal").forEach(m=>{m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))close(m)})});
+function setTab(v){$("setModal").dataset.tab=v;segSet("setTabs",v);$("setModal").querySelector(".sheet").scrollTop=0}
+document.querySelectorAll("#setTabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.v));
+setTab("set");
+$("openSettings").onclick=()=>{renderInputCfg();cmd("refresh");setTab("set");open("setModal");loadMusicSetup()};
+$("diagBtn").onclick=async()=>{
+  const b=$("diagBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>'+esc(t("diagReading"));
+  await cmd("refresh");await new Promise(r=>setTimeout(r,6000));
+  $("diagOut").value=await (await fetch("/api/diag?lang="+LANG)).text();$("diagOut").classList.remove("hidden");$("diagCopy").classList.remove("hidden");
+  b.disabled=false;b.textContent=t("diagAgain");
+};
+$("diagCopy").onclick=async()=>{const out=$("diagOut");
+  try{await navigator.clipboard.writeText(out.value)}catch(e){out.select();document.execCommand("copy")}
+  $("diagCopy").textContent=t("copied");setTimeout(()=>$("diagCopy").textContent=t("copy"),1500)};
+const openDevices=()=>{open("devModal");if(!$("devList").children.length)doScan()};
+$("openDevices").onclick=openDevices;$("offPick").onclick=openDevices;
+// Gerätesuche. Der Server durchsucht sein eigenes Netz, das des Verstärkers und das des Browsers (im Docker-Netz
+// kennt er das Heimnetz sonst nicht). Findet er nichts, kann man ein Netz angeben (z. B. 192.168.1.x).
+async function doScan(net){
+  const b=$("scan");b.disabled=true;b.innerHTML='<span class="spin"></span>'+esc(t("scanning"));$("scanNetGo").disabled=true;
+  try{
+    const r=await fetch("/api/scan"+(net?"?net="+encodeURIComponent(net):"")),list=await r.json();const box=$("devList");box.innerHTML="";
+    const nets=r.headers.get("X-SA30-Scanned")||"";
+    $("scanned").textContent=nets?t("scannedNets",{n:nets}):"";$("scanned").classList.toggle("hidden",!nets);
+    $("netRow").classList.toggle("hidden",list.length>0&&!net);
+    if(!list.length)box.innerHTML='<p class="sub" style="margin:4px 0 14px">'+esc(t("noDevice"))+'</p>';
+    list.forEach(d=>{const el=document.createElement("button");el.className="dev";const cur=d.ip===S.host&&S.connected;
+      el.innerHTML=`<span class="devicon">${ICON.amp}</span><div><b></b><small></small></div><span class="chev${cur?" ok":""}">${cur?"✓":"›"}</span>`;
+      el.querySelector("b").textContent=d.name||d.model;el.querySelector("small").textContent=`${d.model} · ${d.ip}`;
+      el.onclick=()=>connectTo(d.ip);box.appendChild(el)});
+  }catch(e){toast(t("searchFailed"))}
+  b.disabled=false;b.textContent=t("scanAgain");$("scanNetGo").disabled=false;
+}
+$("scan").onclick=()=>doScan();
+$("scanNetGo").onclick=()=>{const v=$("scanNetIn").value.trim();if(v)doScan(v)};
+$("scanNetIn").onkeydown=e=>{if(e.key==="Enter")$("scanNetGo").click()};
+$("manualGo").onclick=()=>connectTo($("manualIp").value);
+$("manualIp").onkeydown=e=>{if(e.key==="Enter")connectTo($("manualIp").value)};
+async function connectTo(ip){
+  const r=await fetch("/api/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip})});
+  if(!r.ok){toast(t("badIp"));return}
+  S.host=ip.trim();S.connected=false;close($("devModal"));render();
+  try{const d=await (await fetch("/api/state",{cache:"no-store"})).json();S=d;render()}catch(e){}
+}
+
+// Einstellungen (Dialog): auch im Standby rendern, dann ausgegraut, weil der SA30 sie nur eingeschaltet meldet
+function renderSettings(on){
+  $("ampSettings").classList.toggle("off",!on);$("ampSettingsHint").classList.toggle("hidden",on);
+  [...$("ampSettings").children].forEach(el=>{if(!el.classList.contains("needs-on"))el.toggleAttribute("inert",!on)});
+  seg("brightness","brightness",S.brightness);seg("phono","phono",S.phono);
+  $("autoshutdown").value=S.autoshutdown??"";
+  ["maxvol","maxvol_stream"].forEach(id=>{const el=$(id);if(document.activeElement===el)return;
+    el.disabled=S[id]==null;el.value=S[id]??20;fill(el);$(id+"val").textContent=S[id]??(on?t("reading"):"–")});
+  const info=[["appVersion",S.app_version?S.app_version+" ("+S.build+")":null],["model",S.model],["firmware",S.version],["ip",S.host],["samplerate",S.samplerate],
+    ["signal",S.input_present==null?null:t(S.input_present?"present":"noSignal")],
+    ["procMode",S.proc_mode==null?null:t(S.proc_mode?"active":"offLc")],["headphones",S.headphones==null?null:t(S.headphones?"pluggedIn":"no")],
+    ["tempOut",S.temp_output!=null?S.temp_output+" °C":null],["tempLifter",S.temp_lifter!=null?S.temp_lifter+" °C":null],
+    ["protection",S.dc_offset==null&&S.short_circuit==null?null:((S.dc_offset||S.short_circuit)?"<span class=warn>"+esc(t("fault"))+"</span>":"OK")]];
+  $("info").innerHTML=info.filter(r=>r[1]!=null&&r[1]!=="").map(r=>`<dt>${esc(t(r[0]))}</dt><dd>${r[0]==="protection"?r[1]:esc(r[1])}</dd>`).join("");
+}
+// ---- Musik: eigene Bibliothek (Jellyfin) über den Musikserver, abgespielt vom SA30 per UPnP ----
+const MI={
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  shuffle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4.5 0 6.5 10 11 10h4M3 17h3c1.7 0 3-1.4 4.1-3.3M13.9 10.3C15 8.4 16.3 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M16 14v6l5-3z" fill="currentColor"/></svg>',
+  end:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h9M17 14v6M14 17h6"/></svg>',
+  album:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>'};
+const fmtT=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
+const fmtLong=s=>{const m=Math.round((s||0)/60);return m>=60?t("hMin",{h:Math.floor(m/60),m:m%60}):t("min",{m})};
+const coverURL=(id,s)=>"/api/music/cover/"+encodeURIComponent(id)+"?s="+s;
+function cvEl(it,size,round){const d=document.createElement("div");d.className="cv"+(round?" circle":"");
+  d.innerHTML=it.type==="artist"?MI.person:it.type==="playlist"?MI.list:it.type==="folder"?MI.folder:MI.note;
+  if(it.cover){const img=new Image();img.alt="";img.loading="lazy";img.decoding="async";img.onerror=()=>img.remove();img.src=coverURL(it.cover,size);d.append(img)}
+  return d}
+const PL=()=>S.player||{};
+function plPos(){const p=PL();let x=p.pos||0;if(p.status==="playing"&&p.pos_t)x+=(Date.now()-p.pos_t)/1000;return p.dur?Math.min(x,p.dur):x}
+// Musik-Ansicht im „Läuft gerade“: eigener Player hat eine Warteschlange und nichts anderes spielt am SA30
+const musicActive=()=>!!(S.music&&S.player&&S.player.len>0&&S.input===11&&!radioActive()&&(S.player.active||S.net_status!==2));
+const mcmd=(action,value)=>post("/api/music/control",{action,value});
+async function mplay(o,el){if(el)el.classList.add("loading");if(!o.mode||o.mode==="now")toast(t("starting",{n:o.title||""}),20000);
+  const ok=await post("/api/music/play",o);if(el)el.classList.remove("loading");
+  if(ok)toast(o.mode==="next"?t("queuedNext"):o.mode==="append"?t("queuedEnd"):"▶  "+(o.title||""),1800);return ok}
+const subOf=it=>it.type==="album"?[it.artist,it.year].filter(Boolean).join(" · "):it.type==="artist"?(it.count?tN("albumsN",it.count):""):it.type==="playlist"?(it.count?tN("tracksN",it.count):""):[it.artist,it.album].filter(Boolean).join(" — ");
+function go(it){if(it.type==="track"){go({type:"album",id:it.album_id,title:it.album});return}libPush({view:it.type,id:it.id,title:it.title})}
+function tileEl(it){
+  const d=document.createElement("div");d.className="tile"+(it.type==="artist"?" artist":"");d.tabIndex=0;d.setAttribute("role","button");
+  const cv=cvEl(it,360,it.type==="artist");d.append(cv);
+  const tx=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=it.title;sm.textContent=subOf(it);tx.append(b,sm);d.append(tx);
+  if(it.type!=="artist"){const pb=document.createElement("button");pb.className="pbtn";pb.innerHTML=MI.play;pb.title=t("play");pb.setAttribute("aria-label",t("play")+": "+it.title);
+    pb.onclick=e=>{e.stopPropagation();mplay({kind:it.type,id:it.id,title:it.title},d)};cv.append(pb)}
+  d.onclick=()=>go(it);d.onkeydown=e=>{if(e.key==="Enter"&&e.target===d)go(it)};
+  return d}
+// Titelzeile: Tipp spielt ab (ganzes Album/Playlist ab diesem Titel), ⋯ für weitere Aktionen
+function trackEl(it,onPlay,opt={}){
+  const d=document.createElement("div");d.className="trk";d.dataset.id=it.id;d.tabIndex=0;d.setAttribute("role","button");
+  if(opt.cover)d.append(cvEl(it,120));else{const n=document.createElement("span");n.className="n";n.dataset.no=it.no||"";n.textContent=it.no||"";d.append(n)}
+  const tt=document.createElement("div");tt.className="tt";const b=document.createElement("b");b.textContent=it.title;tt.append(b);
+  const sub=opt.cover?subOf(it):(opt.artist&&it.artist!==opt.artist?it.artist:"");
+  if(sub){const sm=document.createElement("small");sm.textContent=sub;tt.append(sm)}
+  const du=document.createElement("span");du.className="d";du.textContent=it.dur?fmtT(it.dur):"";
+  const mo=document.createElement("button");mo.className="more";mo.innerHTML=MI.more;mo.title=t("moreActions");mo.setAttribute("aria-label",t("moreActions"));
+  mo.onclick=e=>{e.stopPropagation();trackMenu(it,opt)};
+  d.append(tt,du,mo);d.onclick=()=>onPlay(d);d.onkeydown=e=>{if(e.key==="Enter"&&e.target===d)onPlay(d)};
+  return d}
+function menu(head,items){const h=$("menuHead");h.innerHTML="";h.append(cvEl(head,120,head.type==="artist"));
+  const tx=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=head.title;sm.textContent=subOf(head);tx.append(b,sm);h.append(tx);
+  const l=$("menuList");l.innerHTML="";
+  items.forEach(([icon,label,fn])=>{const bt=document.createElement("button");bt.innerHTML=icon;bt.append(label);bt.onclick=()=>{close($("menuModal"));fn()};l.append(bt)});
+  open("menuModal")}
+function trackMenu(it,opt){const q=m=>mplay({kind:"track",id:it.id,mode:m,title:it.title});
+  const items=[[MI.next,t("playNext"),()=>q("next")],[MI.end,t("playLast"),()=>q("append")]];
+  if(it.album_id&&!opt.inAlbum)items.push([MI.album,t("goAlbum"),()=>go({type:"album",id:it.album_id,title:it.album})]);
+  if(it.artist_id&&!opt.inArtist)items.push([MI.person,t("goArtist"),()=>libPush({view:"artist",id:it.artist_id,title:it.artist})]);
+  menu(it,items)}
+function listMenu(it){menu(it,[[MI.next,t("playNext"),()=>mplay({kind:it.type,id:it.id,mode:"next"})],[MI.end,t("playLast"),()=>mplay({kind:it.type,id:it.id,mode:"append"})]])}
+
+// ---- Bibliothek: Navigation mit Verlauf (Zurück-Geste des Handys schließt Ebene für Ebene) ----
+let libStack=[],libCache=new Map(),libRoot="home",libSeq=0,libObs=null;
+function libOpen(){return !$("lib").classList.contains("hidden")}
+function openLib(v){if(!S.music)return;
+  if(!libOpen()){$("lib").classList.remove("hidden");libStack=[];libCache.clear();$("libQ").value="";lock()}
+  libPush(v||{view:libRoot})}
+function libPush(v){const cur=libStack[libStack.length-1];if(cur)cur.scroll=$("libBody").scrollTop;
+  libStack.push(v);try{history.pushState({sa30lib:libStack.length},"")}catch(e){}renderLib()}
+function hideLib(){$("lib").classList.add("hidden");libStack=[];libCache.clear();if(libObs)libObs.disconnect();lock()}
+function closeLib(){const n=libStack.length;if(n&&history.state&&history.state.sa30lib)history.go(-n);else hideLib()}
+addEventListener("popstate",e=>{if(!libOpen())return;const d=(e.state&&e.state.sa30lib)||0;
+  if(openModal())closeAll();
+  if(d<1){hideLib();return}libStack.length=Math.min(libStack.length,d);renderLib(true)});
+$("libBack").onclick=()=>history.back();
+$("libClose").onclick=closeLib;
+$("libOpenBtn").onclick=()=>openLib();
+$("libSearchBtn").onclick=()=>{openLib();setTimeout(()=>$("libQ").focus(),50)};
+$("npLib").onclick=()=>{const tr=PL().track;openLib();if(tr&&tr.album_id)go(tr)};
+document.querySelectorAll("#libTabs button").forEach(b=>b.onclick=()=>{libRoot=b.dataset.v;$("libQ").value="";libStack[0]={view:libRoot};renderLib()});
+let lqT;$("libQ").oninput=()=>{clearTimeout(lqT);lqT=setTimeout(()=>{const q=$("libQ").value.trim();
+  libStack[0]=q?{view:"search",q}:{view:libRoot};renderLib()},350)};
+$("libQ").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
+$("libBody").addEventListener("scroll",()=>$("libTop").classList.toggle("scrolled",$("libBody").scrollTop>4),{passive:true});
+const libKey=v=>JSON.stringify([v.view,v.id||"",v.q||"",v.sort||""]);
+async function libFetch(v,start){
+  const u="/api/music/browse?"+new URLSearchParams({view:v.view,id:v.id||"",q:v.q||"",sort:v.sort||"",start:start||0,limit:v.view==="home"?0:60});
+  try{const r=await fetch(u),j=await r.json();return r.ok?j:{error:j}}catch(e){return{error:{}}}}
+function secH(key,more){const h=document.createElement("div");h.className="sec-h";const h3=document.createElement("h3");h3.textContent=t("sec_"+key);h.append(h3);
+  if(more){const b=document.createElement("button");b.className="link";b.textContent=t("all");b.onclick=more;h.append(b)}return h}
+async function renderLib(restore){
+  const v=libStack[libStack.length-1];if(!v)return;const root=libStack.length===1,my=++libSeq,box=$("libIn");
+  $("libBack").classList.toggle("hidden",root);$("libRootBar").classList.toggle("hidden",!root);
+  document.querySelectorAll("#libTabs button").forEach(b=>b.classList.toggle("on",v.view===b.dataset.v));
+  $("libEyebrow").textContent=S.music?S.music.name:"";applyLibFeatures();
+  $("libTitle").textContent=root?t("library"):v.title||t(v.view==="albums"&&v.sort==="added"?"sec_latest":v.view);
+  if(libObs)libObs.disconnect();
+  const key=libKey(v);let data=libCache.get(key);
+  if(!data){box.innerHTML='<p class="lib-msg"><span class="spin"></span>'+esc(t("loading"))+'</p>';if(!restore)$("libBody").scrollTop=0;
+    data=await libFetch(v,0);if(my!==libSeq)return;
+    if(data.error){box.innerHTML="";const p=document.createElement("p");p.className="lib-msg";p.textContent=data.error.code?errText(data.error):t("loadFail");box.append(p);return}
+    libCache.set(key,data)}
+  if(data.features&&S.music){S.music.tabs=data.features.tabs;S.music.search=data.features.search;applyLibFeatures()}
+  box.innerHTML="";(VIEWS[v.view]||VIEWS.list)(data,v,box);
+  $("libBody").scrollTop=restore?(v.scroll||0):0;markPlaying()}
+// Reiter und Suche je nach Quelle (UPnP-Server haben nicht immer Alben/Interpreten/Playlists oder Suche)
+function applyLibFeatures(){const tabs=(S.music&&S.music.tabs)||["home","albums","artists","playlists"];
+  document.querySelectorAll("#libTabs button").forEach(b=>b.classList.toggle("hidden",!tabs.includes(b.dataset.v)));
+  $("libTabs").classList.toggle("hidden",tabs.length<2);
+  $("libQ").closest(".search").classList.toggle("hidden",!!S.music&&S.music.search===false);
+  $("libSearchBtn").classList.toggle("hidden",!!S.music&&S.music.search===false)}
+// Nachladen beim Scrollen. Gesamtzahl unbekannt (total < 0): weiter, solange volle Seiten kommen.
+function pager(data,v,box,add){
+  const more=d=>d.total>=0?data.items.length<d.total:(d.items||[]).length>=60;
+  if(!more(data))return;
+  const sen=document.createElement("div");sen.style.height="1px";box.append(sen);let busy=false;
+  libObs=new IntersectionObserver(async es=>{if(!es[0].isIntersecting||busy)return;busy=true;const my=libSeq;
+    const m=await libFetch(v,data.items.length);if(my!==libSeq)return;busy=false;
+    if(m.error||!m.items||!m.items.length){libObs.disconnect();sen.remove();return}
+    data.items.push(...m.items);data.total=m.total;add(m.items);
+    if(!more(m)){libObs.disconnect();sen.remove()}},{root:$("libBody"),rootMargin:"600px"});
+  libObs.observe(sen)}
+function emptyMsg(box,txt){const p=document.createElement("p");p.className="lib-msg";p.textContent=txt;box.append(p)}
+// Liste mit Nachladen beim Scrollen (Alben, Interpreten, Playlists)
+function pagedGrid(data,v,box){
+  const g=document.createElement("div");g.className="mgrid";box.append(g);
+  data.items=data.items||[];const add=l=>l.forEach(it=>g.append(tileEl(it)));add(data.items);
+  if(!data.items.length)emptyMsg(box,t("libEmpty"));
+  pager(data,v,box,add)}
+function heroEl(h,kind,box,actions){
+  const wrap=document.createElement("div");
+  if(h.cover){const bg=document.createElement("div");bg.className="mhero-bg";bg.style.backgroundImage=`url("${coverURL(h.cover,300)}")`;wrap.append(bg)}
+  const hero=document.createElement("div");hero.className="mhero";hero.append(cvEl(h,600,h.type==="artist"));
+  const tx=document.createElement("div");tx.className="mhero-txt";
+  const k=document.createElement("div");k.className="kind";k.textContent=t("kind_"+h.type);
+  const h1=document.createElement("h1");h1.textContent=h.title;tx.append(k,h1);
+  if(h.type==="album"&&h.artist){const by=document.createElement("button");by.className="by";by.textContent=h.artist;
+    if(h.artist_id)by.onclick=()=>libPush({view:"artist",id:h.artist_id,title:h.artist});tx.append(by)}
+  const meta=document.createElement("div");meta.className="meta";meta.textContent=kind.filter(Boolean).join(" · ");tx.append(meta);
+  hero.append(tx);wrap.append(hero);
+  const ac=document.createElement("div");ac.className="actions";
+  const pb=document.createElement("button");pb.className="btn-primary";pb.innerHTML=MI.play;pb.append(t("play"));pb.onclick=()=>actions.play(pb);
+  const sb=document.createElement("button");sb.className="pill-btn";sb.innerHTML=MI.shuffle;sb.append(t("shuffle"));sb.onclick=()=>actions.shuffle(sb);
+  ac.append(pb,sb);
+  if(actions.menu){const mb=document.createElement("button");mb.className="more";mb.innerHTML=MI.more;mb.title=t("moreActions");mb.setAttribute("aria-label",t("moreActions"));mb.onclick=actions.menu;ac.append(mb)}
+  wrap.append(ac);box.append(wrap)}
+const VIEWS={
+  home(data,v,box){
+    if(data.items){VIEWS.folder(data,v,box);return}   // UPnP: oberste Ordnerebene
+    if(!(data.sections||[]).length){emptyMsg(box,t("libEmpty"));return}
+    data.sections.forEach(sec=>{
+      const more=sec.more?()=>{const [view,sort]=sec.more.split(":");libPush({view,sort,title:t("sec_"+sec.key)})}:null;
+      box.append(secH(sec.key,more));const sh=document.createElement("div");sh.className="shelf";sec.items.forEach(it=>sh.append(tileEl(it)));box.append(sh)})},
+  albums(data,v,box){
+    if(libStack.length===1||v.sort!=="added"){const row=document.createElement("div");row.className="sec-h";row.style.marginTop="14px";
+      const sel=document.createElement("select");sel.setAttribute("aria-label",t("sortBy"));sel.style.width="auto";
+      ["name","added","artist","year"].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=t("sort_"+k);sel.append(o)});
+      sel.value=v.sort||"name";sel.onchange=()=>{v.sort=sel.value;renderLib()};
+      const w=document.createElement("div");w.className="select";w.append(sel);
+      const n=document.createElement("span");n.className="sub";n.style.fontSize="13px";n.textContent=data.total>=0?tN("albumsN",data.total):"";row.append(n,w);box.append(row)}
+    pagedGrid(data,v,box)},
+  artists(data,v,box){if(S.music&&S.music.kind==="dlna"){VIEWS.folder(data,v,box);return}
+    const sp=document.createElement("div");sp.style.height="14px";box.append(sp);pagedGrid(data,v,box)},
+  // Ordner (UPnP): Unterordner/Alben als Kacheln, Titel als Liste; ganze Ordner abspielen
+  folder(data,v,box){
+    const items=data.items=data.items||[];
+    if(v.view==="folder"&&v.id){const ac=document.createElement("div");ac.className="actions";
+      const pb=document.createElement("button");pb.className="btn-primary";pb.innerHTML=MI.play;pb.append(t("playAll"));pb.onclick=()=>mplay({kind:"folder",id:v.id,title:v.title},pb);
+      const sb=document.createElement("button");sb.className="pill-btn";sb.innerHTML=MI.shuffle;sb.append(t("shuffle"));sb.onclick=()=>mplay({kind:"folder",id:v.id,shuffle:true,title:v.title},sb);
+      ac.append(pb,sb);box.append(ac)}
+    const g=document.createElement("div");g.className="mgrid";g.style.marginTop="14px";const l=document.createElement("div");l.style.marginTop="18px";box.append(g,l);
+    const add=list=>list.forEach(it=>{if(it.type==="track")l.append(trackEl(it,el=>mplay(v.id?{kind:"folder",id:v.id,start_id:it.id,title:it.title}:{kind:"track",id:it.id,title:it.title},el),{cover:true}));else g.append(tileEl(it))});
+    add(items);if(!items.length)emptyMsg(box,t("libEmpty"));
+    pager(data,v,box,add)},
+  playlists(data,v,box){VIEWS.artists(data,v,box)},
+  list(data,v,box){VIEWS.artists(data,v,box)},
+  search(data,v,box){
+    if(!(data.sections||[]).length){emptyMsg(box,t("noResults",{q:v.q}));return}
+    data.sections.forEach(sec=>{box.append(secH(sec.key));
+      if(sec.key==="tracks"){const l=document.createElement("div");
+        sec.items.forEach(it=>l.append(trackEl(it,el=>mplay({kind:"track",id:it.id,title:it.title},el),{cover:true})));box.append(l);return}
+      const g=document.createElement("div");g.className=sec.key==="artists"?"shelf":"mgrid";sec.items.forEach(it=>g.append(tileEl(it)));box.append(g)})},
+  album(data,v,box){
+    const h=data.head,items=data.items||[],dur=items.reduce((a,x)=>a+(x.dur||0),0);v.title=h.title;$("libTitle").textContent=h.title;
+    heroEl(h,[h.year,tN("tracksN",items.length),dur?fmtLong(dur):"",h.format],box,{
+      play:el=>mplay({kind:"album",id:h.id,title:h.title},el),shuffle:el=>mplay({kind:"album",id:h.id,shuffle:true,title:h.title},el),menu:()=>listMenu(h)});
+    const discs=new Set(items.map(x=>x.disc||1)).size>1;let disc=null;
+    items.forEach(it=>{if(discs&&it.disc!==disc){disc=it.disc;const dh=document.createElement("div");dh.className="disc";dh.textContent=t("disc",{n:disc||1});box.append(dh)}
+      box.append(trackEl(it,el=>mplay({kind:"album",id:h.id,start_id:it.id,title:it.title},el),{artist:h.artist,inAlbum:true}))});
+    if(!h.format){const fm=[...new Set(items.map(x=>x.format).filter(Boolean))];if(fm.length){const p=document.createElement("p");p.className="hint";p.textContent=fm.join(" · ");box.append(p)}}},
+  playlist(data,v,box){
+    const h=data.head,items=data.items||[],dur=items.reduce((a,x)=>a+(x.dur||0),0);v.title=h.title;$("libTitle").textContent=h.title;
+    heroEl(h,[tN("tracksN",items.length),dur?fmtLong(dur):""],box,{
+      play:el=>mplay({kind:"playlist",id:h.id,title:h.title},el),shuffle:el=>mplay({kind:"playlist",id:h.id,shuffle:true,title:h.title},el),menu:()=>listMenu(h)});
+    items.forEach((it,i)=>box.append(trackEl(it,el=>mplay({kind:"playlist",id:h.id,start:i,start_id:it.id,title:it.title},el),{cover:true})));
+    if(!items.length)emptyMsg(box,t("libEmpty"))},
+  artist(data,v,box){
+    const h=data.head;v.title=h.title;$("libTitle").textContent=h.title;
+    heroEl(h,[h.count?tN("albumsN",h.count):""],box,{
+      play:el=>mplay({kind:"artist",id:h.id,title:h.title},el),shuffle:el=>mplay({kind:"artist",id:h.id,shuffle:true,title:h.title},el)});
+    (data.sections||[]).forEach(sec=>{box.append(secH(sec.key));const g=document.createElement("div");g.className="mgrid";sec.items.forEach(it=>g.append(tileEl(it)));box.append(g)})}
+};
+// laufenden Titel in Listen hervorheben
+function markPlaying(){const p=PL(),id=p.track&&p.active?p.track.id:"",st=p.status||"";
+  document.querySelectorAll("#libIn .trk").forEach(r=>{const on=r.dataset.id===id,k=on?st:"";if(r.dataset.k===k)return;r.dataset.k=k;
+    r.classList.toggle("on",on);const n=r.querySelector(".n");
+    if(n)n.innerHTML=on&&st==="playing"?'<span class="eq"><i></i><i></i><i></i></span>':esc(n.dataset.no||"")})}
+
+// ---- Startseite: Karte „Musik“ mit zuletzt hinzugefügten Alben ----
+let shelfLoaded=false;
+async function loadShelf(){if(shelfLoaded||!S.music)return;shelfLoaded=true;
+  // UPnP kennt kein „zuletzt hinzugefügt“: dort die Alben bzw. die oberste Ordnerebene
+  const dl=S.music.kind==="dlna",tabs=S.music.tabs||[],view=dl&&!tabs.includes("albums")?"home":"albums";
+  $("musicShelfH").textContent=t(!dl?"sec_latest":view==="albums"?"albums":"sec_folders");
+  try{const r=await fetch("/api/music/browse?view="+view+"&sort=added&limit=16"),j=await r.json();const sh=$("musicShelf");sh.innerHTML="";
+    if(!r.ok){sh.innerHTML='<p class="sub" style="margin:0">'+esc(errText(j))+'</p>';shelfLoaded=false;return}
+    (j.items||[]).forEach(it=>{const el=tileEl(it);el.onclick=()=>{openLib();go(it)};sh.append(el)})}catch(e){shelfLoaded=false}}
+
+// ---- Warteschlange ----
+let qRev=-1;
+$("npQueue").onclick=()=>{qRev=-1;open("queueModal");loadQueue()};
+$("miniTxt").onclick=()=>{qRev=-1;open("queueModal");loadQueue()};
+$("qRepeat").onclick=()=>mcmd("repeat");
+$("qClear").onclick=()=>mcmd("clear");
+async function loadQueue(){const rev=PL().rev;if(rev===qRev)return;qRev=rev;
+  let j;try{j=await (await fetch("/api/music/queue")).json()}catch(e){return}
+  const l=$("qList");l.innerHTML="";const items=j.items||[];
+  $("qSub").textContent=tN("tracksN",items.length)+(items.length?" · "+fmtLong(items.reduce((a,x)=>a+(x.dur||0),0)):"");
+  if(!items.length){emptyMsg(l,t("queueEmpty"));return}
+  items.forEach((it,i)=>{const d=document.createElement("div");d.className="qitem"+(i===j.idx?" on":i<j.idx?" past":"");d.dataset.i=i;
+    d.append(cvEl(it,120));const tt=document.createElement("div");tt.className="tt";const b=document.createElement("b"),sm=document.createElement("small");
+    b.textContent=it.title;sm.textContent=[it.artist,it.dur?fmtT(it.dur):""].filter(Boolean).join(" · ");tt.append(b,sm);d.append(tt);
+    if(i!==j.idx){const x=document.createElement("button");x.className="more";x.innerHTML=MI.x;x.title=t("remove");x.setAttribute("aria-label",t("remove"));
+      x.onclick=e=>{e.stopPropagation();d.remove();mcmd("remove",i)};d.append(x)}
+    d.onclick=()=>mcmd("jump",i);l.append(d)});
+  const cur=l.querySelector(".on");if(cur)cur.scrollIntoView({block:"center"})}
+
+// ---- Player-Bedienung ----
+$("miniPP").onclick=()=>mcmd("toggle");
+$("miniNext").onclick=()=>mcmd("next");
+$("miniUp").onclick=()=>setVol((localVol??S.volume??0)+1);
+$("miniDown").onclick=()=>setVol((localVol??S.volume??0)-1);
+let seeking=false;
+$("npSeek").addEventListener("pointerdown",()=>seeking=true);
+$("npSeek").oninput=e=>{seeking=true;fill(e.target);$("npPos").textContent=fmtT(+e.target.value)};
+$("npSeek").onchange=e=>{seeking=false;const v=+e.target.value;S.player.pos=v;S.player.pos_t=Date.now();mcmd("seek",v)};
+$("npLogo").addEventListener("click",()=>{if(musicActive()&&PL().track){openLib();go(PL().track)}});
+let plErrSeen;
+function renderMusic(){
+  const p=PL(),tr=p.track;
+  $("musicCard").classList.toggle("hidden",!S.music);
+  $("musicSetupCard").classList.toggle("hidden",!(S.music===null&&setupHint));
+  if(S.music){$("musicH").textContent=t("music")+" · "+S.music.name;if(S.connected&&S.power)loadShelf()}
+  if(p.error){if(plErrSeen!==undefined&&p.error.t!==plErrSeen)toast(L[LANG].e[p.error.code]||p.error.msg,6000);plErrSeen=p.error.t}else if(plErrSeen===undefined)plErrSeen=null;
+  const show=!!(S.music&&tr&&p.len>0);$("mini").classList.toggle("hidden",!show);
+  if(show){if($("miniCv").dataset.c!==(tr.cover||"-")){$("miniCv").dataset.c=tr.cover||"-";const c=cvEl(tr,120);$("miniCv").replaceChildren(...c.childNodes)}
+    $("miniTitle").textContent=tr.title;$("miniSub").textContent=p.active?subOf(tr):t("pausedQueue");
+    $("miniPPIcon").innerHTML=p.active&&(p.status==="playing"||p.status==="loading")?ICON.pause:ICON.play;
+    $("miniVol").textContent=localVol??S.volume??"–"}
+  $("qRepeat").classList.toggle("on",!!p.repeat);
+  if(!$("queueModal").classList.contains("hidden"))loadQueue();
+  progress();markPlaying()}
+function progress(){const p=PL(),pos=plPos(),pct=p.dur?Math.min(100,pos/p.dur*100):0;
+  $("miniBar").style.setProperty("--p",pct+"%");
+  if(!seeking&&!$("npProg").classList.contains("hidden")){const sk=$("npSeek");sk.max=Math.max(1,Math.round(p.dur||0));sk.value=Math.round(pos);fill(sk);
+    $("npPos").textContent=fmtT(pos);$("npDur").textContent=p.dur?fmtT(p.dur):"–:––"}}
+setInterval(()=>{if(PL().status==="playing")progress()},500);
+
+// ---- Musikserver einrichten (Einstellungen → Musikserver, Karte „Eigene Musik“) ----
+let MS=null,suInfo=null,suAuth="user",suStreamMode="same",setupHint=true;
+try{setupHint=localStorage.getItem("sa30musicHint")!=="off"}catch(e){}
+$("musicSetupLater").onclick=()=>{setupHint=false;try{localStorage.setItem("sa30musicHint","off")}catch(e){}render()};
+$("musicSetupGo").onclick=async()=>{await loadMusicSetup();openSetup()};
+async function loadMusicSetup(){try{MS=await (await fetch("/api/music/setup")).json()}catch(e){MS=null}renderMS()}
+function renderMS(){const b=$("msBox");b.innerHTML="";
+  if(!MS){b.innerHTML='<p class="sub" style="margin:0">'+esc(t("loadFail"))+'</p>';return}
+  if(MS.configured){
+    const l=document.createElement("div");l.className="ms-line";l.innerHTML='<span class="devicon">'+MI.note+'</span><div><b></b><small></small><small></small></div>';
+    l.querySelector("b").textContent=(MS.name||"")+(MS.server&&MS.server!==MS.name?" · "+MS.server:"");
+    const sm=l.querySelectorAll("small");sm[0].textContent=MS.url+(MS.stream_url?" · SA30: "+MS.stream_url:"");
+    sm[1].textContent=MS.locked?t("msEnv"):[MS.user?t("msUser",{u:MS.user}):"",MS.auth==="apikey"?t("suApiKey"):""].filter(Boolean).join(" · ");
+    b.append(l);
+    if(!MS.locked){const r=document.createElement("div");r.className="row";
+      const ch=document.createElement("button");ch.style.flex="1";ch.textContent=t("msChange");ch.onclick=()=>openSetup();
+      const rm=document.createElement("button");rm.textContent=t("msRemove");rm.onclick=removeMusic;r.append(ch,rm);b.append(r)}
+  }else{const p=document.createElement("p");p.className="sub";p.style.cssText="font-size:14px;margin:0 0 12px";p.textContent=t("ownMusicText");
+    const bt=document.createElement("button");bt.style.width="100%";bt.textContent=t("setupMusic");bt.onclick=()=>openSetup();b.append(p,bt)}}
+async function removeMusic(){if(!confirm(t("msRemoveQ")))return;
+  if(await post("/api/music/setup/remove",{})){toast(t("msRemoved"));shelfLoaded=false;loadMusicSetup()}}
+function segSet(id,v){document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+function setAuth(v){suAuth=v==="apikey"?"apikey":"user";segSet("suAuth",suAuth);
+  $("suUserFields").classList.toggle("hidden",suAuth!=="user");$("suKeyFields").classList.toggle("hidden",suAuth!=="apikey")}
+function setStream(v){suStreamMode=v;segSet("suStreamSeg",v);$("suStreamUrl").classList.toggle("hidden",v!=="other")}
+document.querySelectorAll("#suAuth button").forEach(b=>b.onclick=()=>setAuth(b.dataset.v));
+document.querySelectorAll("#suStreamSeg button").forEach(b=>b.onclick=()=>{setStream(b.dataset.v);if(b.dataset.v==="other")$("suStreamUrl").focus()});
+function openSetup(){initSetup();open("setupModal");if(!(MS&&MS.configured&&!MS.locked))setTimeout(()=>$("suUrl").focus(),80)}
+let suMode="url";
+function setKind(v){suMode=v==="dlna"?"dlna":"url";segSet("suKind",suMode);
+  $("suUrlGroup").classList.toggle("hidden",suMode!=="url");$("suDlnaGroup").classList.toggle("hidden",suMode!=="dlna");
+  suInfo=null;$("suInfo").innerHTML="";$("suErr").innerHTML="";$("suStep2").classList.add("hidden")}
+document.querySelectorAll("#suKind button").forEach(b=>b.onclick=()=>{setKind(b.dataset.v);if(suMode==="dlna"&&!$("suFoundList").children.length)suFind()});
+function initSetup(){const c=MS&&MS.configured&&!MS.locked?MS:null;
+  setKind(c&&c.kind==="dlna"?"dlna":"url");$("suFoundList").innerHTML="";$("suDlnaIn").value=c&&c.kind==="dlna"?c.url:"";
+  $("suUrl").value=c&&c.kind!=="dlna"?c.url:"";$("suPass").value="";$("suKey").value="";
+  $("suUser").value=c&&c.auth==="user"?c.user||"":"";$("suKeyUser").value=c&&c.auth==="apikey"?c.user||"":"";
+  setAuth(c?c.auth:"user");setStream(c&&c.stream_url?"other":"same");$("suStreamUrl").value=c?c.stream_url||"":"";
+  suInfo=null;$("suInfo").innerHTML="";$("suErr").innerHTML="";$("suStep2").classList.add("hidden");$("suSugg").classList.add("hidden");
+  if(c)suCheck()}
+const errHTML=j=>esc(errRaw(j||{})).replace(/`([^`]+)`/g,"<code>$1</code>");
+function showErr(box,j){box.innerHTML="";const d=document.createElement("div");d.className="su-err";d.innerHTML=errHTML(j);box.append(d)}
+async function suPost(url,body){try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  return {ok:r.ok,j:await r.json().catch(()=>({})),nat:r.headers.get("X-SA30-NAT")==="1"}}catch(e){return {ok:false,j:{}}}}
+// Prüfen: Adresse (Jellyfin/Subsonic werden erkannt) oder UPnP-Server (IP/Beschreibung bzw. aus der Suche)
+async function suCheck(dlnaURL){const dl=suMode==="dlna",inp=dl?$("suDlnaIn"):$("suUrl"),b=dl?$("suDlnaCheck"):$("suCheck");
+  const url=(typeof dlnaURL==="string"?dlnaURL:inp.value).trim();if(!url){inp.focus();return}
+  b.disabled=true;b.innerHTML='<span class="spin"></span>';$("suErr").innerHTML="";$("suInfo").innerHTML="";
+  const {ok,j}=await suPost("/api/music/setup/check",{kind:dl?"dlna":"auto",url});
+  b.disabled=false;b.textContent=t("suCheck");
+  if(!ok){suInfo=null;$("suStep2").classList.add("hidden");showErr($("suInfo"),j);return}
+  suInfo=j;if(!dl)$("suUrl").value=j.url;$("suInfo").innerHTML="";
+  const okEl=document.createElement("div");okEl.className="su-ok";
+  okEl.textContent="✓ "+t("suFound",{n:j.name||j.kind_name,k:j.kind_name&&j.kind_name!==j.name?j.kind_name+" ":"",v:j.version||""}).replace(/\s+\)/,")").replace(" ()","");$("suInfo").append(okEl);
+  const auth=j.auth||["user"],noAuth=auth.length===1&&auth[0]==="none";
+  $("suAuthGroup").classList.toggle("hidden",noAuth);
+  document.querySelectorAll("#suAuth button").forEach(x=>x.classList.toggle("hidden",!auth.includes(x.dataset.v)));
+  const same=!!(MS&&MS.configured&&!MS.locked&&MS.url===j.url&&MS.kind===j.kind);
+  if(!noAuth&&(!auth.includes(suAuth)||!same))setAuth(auth[0]);   // neu: bevorzugte Anmeldung des Servers
+  if(same&&auth.includes(MS.auth))setAuth(MS.auth);
+  const ss=j.kind==="subsonic";
+  $("suUserHint").textContent=t(ss?"suUserHintSS":"suUserHint");$("suKeyHint").textContent=t(ss?"suKeyHintSS":"suKeyHint");
+  $("suKeyUser").classList.toggle("hidden",ss);
+  $("suKeep").classList.toggle("hidden",!same||noAuth);
+  const la=j.local_address,sg=$("suSugg");sg.innerHTML="";
+  if(la&&la!==j.url&&$("suStreamUrl").value!==la){const bt=document.createElement("button");bt.className="link";bt.style.textAlign="left";bt.textContent=t("suUseLocal",{u:la});
+    bt.onclick=()=>{setStream("other");$("suStreamUrl").value=la;sg.classList.add("hidden")};sg.append(bt);sg.classList.remove("hidden")}else sg.classList.add("hidden");
+  $("suStep2").classList.remove("hidden");if(!same&&!noAuth)$(suAuth==="user"?"suUser":"suKey").focus()}
+$("suCheck").onclick=()=>suCheck();
+$("suDlnaCheck").onclick=()=>suCheck();
+$("suDlnaIn").onkeydown=e=>{if(e.key==="Enter")suCheck()};
+$("suFind").onclick=()=>suFind();
+async function suFind(){const b=$("suFind"),box=$("suFoundList");b.disabled=true;b.innerHTML='<span class="spin"></span>'+esc(t("suSearching"));box.innerHTML="";
+  const {ok,j,nat}=await suPost("/api/music/setup/discover",{});b.disabled=false;b.textContent=t("suFindAgain");
+  if(!ok){showErr(box,j);return}
+  const hint=k=>{const p=document.createElement("p");p.className="hint";p.style.margin="0";p.textContent=t(k);box.append(p)};
+  // Docker-Bridge-Netz: die Suche findet viele Server nicht (Antworten verwirft das NAT), daher Hinweis auf die Eingabe von Hand
+  if(nat)hint("suNatHint");
+  if(!j.length){if(!nat)hint("suNoneFound");return}
+  j.forEach(s=>{const el=document.createElement("button");el.className="dev";
+    el.innerHTML='<span class="devicon">'+MI.note+'</span><div><b></b><small></small></div><span class="chev">›</span>';
+    el.querySelector("b").textContent=s.name||s.kind_name;el.querySelector("small").textContent=[s.kind_name,s.version,new URL(s.url).host].filter(Boolean).join(" · ");
+    el.onclick=()=>{$("suDlnaIn").value=s.url;suCheck(s.url)};box.insertBefore(el,box.firstChild&&box.firstChild.tagName==="P"?box.firstChild:null)})}
+$("suUrl").onkeydown=e=>{if(e.key==="Enter")suCheck()};
+$("suDlnaIn").addEventListener("input",()=>{if(suInfo){suInfo=null;$("suStep2").classList.add("hidden");$("suInfo").innerHTML=""}});
+$("suUrl").oninput=()=>{if(suInfo){suInfo=null;$("suStep2").classList.add("hidden");$("suInfo").innerHTML=""}};
+$("suPass").onkeydown=e=>{if(e.key==="Enter")$("suSave").click()};
+["suUser","suPass","suKey","suKeyUser","suStreamUrl","suDlnaIn"].forEach(id=>$(id).addEventListener("input",()=>$("suErr").innerHTML=""));
+$("suSave").onclick=async()=>{if(!suInfo){suCheck();return}const b=$("suSave");
+  const noAuth=(suInfo.auth||[]).join()==="none";
+  const body={kind:suInfo.kind,url:suInfo.url,auth:noAuth?"none":suAuth,stream_url:suStreamMode==="other"?$("suStreamUrl").value.trim():""};
+  // bestehende Anmeldung behalten, solange bei gleicher Adresse kein Passwort eingegeben wird
+  const keep=!$("suKeep").classList.contains("hidden");
+  if(suAuth==="user"){if($("suPass").value||(!keep&&$("suUser").value.trim())){body.username=$("suUser").value.trim();body.password=$("suPass").value}}
+  else if($("suKey").value.trim()){body.api_key=$("suKey").value.trim();body.user=$("suKeyUser").value.trim()}
+  b.disabled=true;b.innerHTML='<span class="spin"></span>'+esc(t("suConnecting"));$("suErr").innerHTML="";
+  const {ok,j}=await suPost("/api/music/setup",body);
+  b.disabled=false;b.textContent=t("suSave");
+  if(!ok){showErr($("suErr"),j);return}
+  $("suPass").value="";$("suKey").value="";close($("setupModal"));
+  toast(t("suDone",{u:j.user||"",s:j.server||""}),3500);shelfLoaded=false;libCache.clear();await loadMusicSetup();
+  if(onbOpen()){delete $("onbMusicForm").dataset.edit;renderOnbMusic(false)}};
+
+// ---- Einrichtungsassistent: 1 Hinweise (#legal), 2 Verstärker, 3 Webradio (optional), 4 Musikserver (optional) ----
+// Die Schritte verwenden die vorhandenen Dialoge: deren Inhalt wird für die Dauer des Schritts in den Assistenten
+// verschoben (park) und danach zurückgelegt (unpark). Einmal pro Gerät/Browser (localStorage sa30onb).
+const ONB_ICON={radio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><circle cx="15.5" cy="14" r="3"/><path d="M6.5 12h4M6.5 15.5h3M7 8l9-4.5"/></svg>',
+  done:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'};
+const ONB_STEPS=["amp","radio","music","done"];
+let onbStep=0,onbParked=[];
+function onbOpen(){return !$("onb").classList.contains("hidden")}
+function onbDone(){try{return localStorage.getItem("sa30onb")==="1"}catch(e){return true}}
+function stepBar(el,i){el.innerHTML="";for(let k=0;k<4;k++){const s=document.createElement("span");s.className=k<i?"done":k===i?"on":"";el.append(s)}}
+function startOnb(){closeAll();$("onb").classList.remove("hidden");
+  document.querySelectorAll("body > *:not(#onb):not(script)").forEach(el=>el.toggleAttribute("inert",true));
+  document.documentElement.classList.add("lock","onb-open");showOnb(0)}
+function finishOnb(){unpark();$("onb").classList.add("hidden");
+  document.querySelectorAll("body > *:not(#legal):not(script)").forEach(el=>el.toggleAttribute("inert",false));
+  try{localStorage.setItem("sa30onb","1")}catch(e){}document.documentElement.classList.remove("onb-open");lock();render()}
+function park(modalId,into){const sh=$(modalId).querySelector(".sheet");
+  const nodes=[...sh.children].filter(c=>!c.classList.contains("sheet-h"));nodes.forEach(n=>into.append(n));onbParked.push([sh,nodes])}
+function unpark(){onbParked.forEach(([sh,nodes])=>nodes.forEach(n=>sh.append(n)));onbParked=[]}
+function okBox(txt){const d=document.createElement("div");d.className="su-ok";d.style.margin="0 0 14px";d.textContent="✓ "+txt;return d}
+function showOnb(i){
+  unpark();onbStep=i;const k=ONB_STEPS[i],body=$("onbBody");body.innerHTML="";body.scrollTop=0;
+  stepBar($("onbSteps"),i+1);
+  $("onbIcon").innerHTML={amp:ICON.amp,radio:ONB_ICON.radio,music:MI.note,done:ONB_ICON.done}[k];
+  $("onbStepN").textContent=k==="done"?"":t("onbStep",{i:i+2});
+  $("onbH").textContent=t("onbH_"+k);$("onbSub").textContent=t("onbSub_"+k);
+  $("onbBack").classList.toggle("hidden",i===0);
+  const skip=$("onbSkip"),next=$("onbNext");skip.classList.add("hidden");next.disabled=false;next.textContent=t("onbNext");
+  if(k==="amp"){
+    const st=document.createElement("div");st.id="onbAmpState";const form=document.createElement("div");form.id="onbAmpForm";
+    body.append(st,form);park("devModal",form);
+    if(!(S.connected&&S.host)&&!$("devList").children.length)doScan();
+    skip.textContent=t("later");skip.classList.remove("hidden");renderOnbAmp()}
+  else if(k==="radio"){
+    const pv=document.createElement("div");pv.id="onbPresets";pv.className="onb-presets";body.append(pv);park("radioModal",body);
+    if(!$("rres").children.length)search("");renderOnbPresets()}
+  else if(k==="music"){
+    const st=document.createElement("div");st.id="onbMusicState";body.append(st);
+    const form=document.createElement("div");form.id="onbMusicForm";body.append(form);park("setupModal",form);
+    skip.textContent=t("later");renderOnbMusic(true)}
+  else{
+    const sum=document.createElement("div");sum.className="onb-sum";
+    const rows=[[ICON.amp,t("onbAmp"),S.connected&&S.host?(S.name||S.model||"SA30")+" · "+S.host:t("notSet")],
+      [ONB_ICON.radio,"Webradio",P.length?t("stationsN",{n:P.length}):t("none")],
+      [MI.note,t("music"),MS&&MS.configured?[MS.name,MS.user].filter(Boolean).join(" · "):t("notSet")]];
+    rows.forEach(([ic,l,v])=>{const r=document.createElement("div");r.className="ms-line";r.innerHTML='<span class="devicon">'+ic+'</span><div><b></b><small></small></div>';
+      r.querySelector("b").textContent=l;r.querySelector("small").textContent=v;sum.append(r)});
+    const h=document.createElement("p");h.className="sub";h.style.fontSize="14px";h.textContent=t("onbLater");
+    body.append(sum,h);next.textContent=t("letsGo")}
+}
+function renderOnbAmp(){const st=$("onbAmpState"),form=$("onbAmpForm");if(!st)return;st.innerHTML="";
+  const ok=!!(S.connected&&S.host);
+  if(form.dataset.edit&&form.dataset.edit!==S.host)delete form.dataset.edit;   // anderes Gerät gewählt: Suche wieder zuklappen
+  form.classList.toggle("hidden",ok&&!form.dataset.edit);
+  if(ok){st.append(okBox(t("onbAmpOk",{n:S.name||S.model||"SA30",ip:S.host})));
+    if(!form.dataset.edit){const ch=document.createElement("button");ch.textContent=t("otherDevice");
+      ch.onclick=()=>{form.dataset.edit=S.host;renderOnbAmp();if(!$("devList").children.length)doScan()};st.append(ch)}}
+  else if(S.host){const p=document.createElement("p");p.className="sub";p.style.margin="0 0 14px";p.innerHTML='<span class="spin"></span>';p.append(t("connectingTo",{h:S.host}));st.append(p)}
+  $("onbNext").disabled=!ok}
+function renderOnbPresets(){const pv=$("onbPresets");if(!pv)return;pv.innerHTML="";
+  const h=document.createElement("div");h.className="label";h.style.margin="0 0 8px";h.textContent=t("onbMine",{n:P.length});pv.append(h);
+  if(!P.length){const p=document.createElement("p");p.className="hint";p.style.margin="0";p.textContent=t("onbNoneYet");pv.append(p)}
+  const row=document.createElement("div");row.className="chips";row.style.margin="0";
+  P.forEach((st,i)=>{const c=document.createElement("button");c.className="chip";c.textContent=st.name+"  ✕";c.title=t("remove");
+    c.onclick=()=>{const n=[...P];n.splice(i,1);savePresets(n)};row.append(c)});
+  if(P.length)pv.append(row);
+  $("onbNext").textContent=P.length?t("onbNext"):t("skip")}
+async function renderOnbMusic(load){
+  if(load)await loadMusicSetup();if(!onbOpen()||ONB_STEPS[onbStep]!=="music")return;
+  const st=$("onbMusicState"),form=$("onbMusicForm"),done=!!(MS&&MS.configured);st.innerHTML="";
+  if(done){
+    st.append(okBox(MS.locked?t("msEnv"):t("suDone",{s:MS.server||MS.name,u:MS.user||""})));
+    if(MS.locked||!form.dataset.edit)form.classList.add("hidden");
+    if(!MS.locked&&!form.dataset.edit){const ch=document.createElement("button");ch.textContent=t("msChange");
+      ch.onclick=()=>{ch.remove();form.dataset.edit="1";form.classList.remove("hidden");initSetup()};st.append(ch)}
+  }else{form.classList.remove("hidden");if(load)initSetup()}
+  $("onbSkip").classList.toggle("hidden",done);$("onbNext").disabled=!done}
+$("onbNext").onclick=()=>{const k=ONB_STEPS[onbStep];if(k==="done"){finishOnb();return}showOnb(onbStep+1)};
+$("onbBack").onclick=()=>{if(onbStep>0)showOnb(onbStep-1)};
+$("onbSkip").onclick=()=>{if(ONB_STEPS[onbStep]==="music"){setupHint=false;try{localStorage.setItem("sa30musicHint","off")}catch(e){}}showOnb(onbStep+1)};
+$("restartOnb").onclick=()=>startOnb();
+
+// ---- render ----
+let firstRender=true,eqKey="";
+function render(){
+  showBanner(!paused&&es&&es.readyState===2?t("serverLost"):"");
+  const on=S.connected&&S.power===true,standby=S.connected&&S.power===false;
+  $("dot").className="dot"+(on?" ok":standby?" idle":"");
+  const lost=!!S.host&&!S.connected&&!!S.conn_error;
+  $("status").textContent=S.connected?(S.power==null?t("readingDev"):S.power?t("poweredOn"):"Standby")+" · "+S.host
+    :lost?t("unreachable")+" · "+S.host:(S.host?t("connectingTo",{h:S.host}):t("noDevSel"));
+  $("devname").textContent=S.name||S.model||"SA30";
+  $("offline").classList.toggle("hidden",on||standby);
+  if(!on&&!standby){
+    const known=S.hasOwnProperty("host"),has=!!S.host||!known;
+    $("offLoader").classList.toggle("hidden",!has||lost);$("offLost").classList.toggle("hidden",!lost);
+    $("offRetry").classList.toggle("hidden",!lost);$("offPick").classList.toggle("hidden",!known);
+    $("offTitle").textContent=!known?t("connecting"):lost?t("ampUnreachable"):has?(S.connected?t("readingDev")+" …":t("connectingTo",{h:S.host})):t("noAmpSel");
+    $("offText").textContent=!known?t("oneMoment"):lost?t("lostText",{h:S.host}):has?t("connText"):t("pickText");
+    $("offPick").textContent=t(has?"otherDevice":"findAmp");
+  }
+  $("standby").classList.toggle("hidden",!standby);
+  $("controls").classList.toggle("hidden",!on);
+  $("powerSmall").classList.toggle("hidden",!on);
+  if(firstRender&&S.hasOwnProperty("host")){firstRender=false;if(!S.host&&!onbOpen()){openDevices()}}
+  if(onbOpen()&&ONB_STEPS[onbStep]==="amp")renderOnbAmp();
+  renderSettings(on);
+  renderMusic();
+  if(!on)return;
+  if(Date.now()-volLock>900){localVol=null;drawVol(S.volume??0)}
+  $("vol").setAttribute("aria-valuemax",maxv());
+  $("vol").classList.toggle("muted",!!S.mute);
+  $("vollabel").textContent=t(S.mute?"mute":S.headphones?"headphones":"volume");
+  $("mute").classList.toggle("on",!!S.mute);$("muteText").textContent=t(S.mute?"muteOn":"mute");
+  $("muteWave").setAttribute("d",S.mute?"M16 9.5l5 5M21 9.5l-5 5":"M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11");
+  renderInputs();
+  // now playing
+  const net=S.input===11;$("np").classList.toggle("hidden",!net);
+  renderPresets();
+  if(net){
+    const ra=radioActive(),ma=musicActive(),art=$("npLogo"),pl=PL();
+    $("npProg").classList.toggle("hidden",!ma);$("npX").classList.toggle("hidden",!ma);
+    $("npSeek").disabled=!(ma&&pl.active&&pl.seekable);
+    if(ma){
+      const tr=pl.track,u="m:"+(tr.cover||"");
+      if(art.dataset.u!==u){art.dataset.u=u;art.className="art click";art.innerHTML=tr.cover?"":MI.note;art.style.backgroundImage=tr.cover?`url("${coverURL(tr.cover,300)}")`:""}
+      $("npTitle").textContent=tr.title;
+      $("npArtist").textContent=pl.active?[tr.artist,tr.album].filter(Boolean).join(" — "):t("pausedQueue");
+    }else if(ra){
+      if(art.dataset.u!==S.radio.url){art.dataset.u=S.radio.url;art.className="art";logoEl(S.radio,art)}
+      $("npTitle").textContent=S.radio.name;
+      $("npArtist").textContent=[S.np_title,S.np_artist].filter(x=>x&&x!==S.radio.name).join(" — ")||t(S.net_status===2?"live":S.net_status===1?"connecting":"stopped");
+    }else{
+      if(art.dataset.u){art.dataset.u="";art.className="art";art.style.backgroundImage="";art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'}
+      $("npTitle").textContent=S.np_title||t(S.net_status===2?"playback":"nothingActive");
+      $("npArtist").textContent=[S.np_artist,S.np_album].filter(Boolean).join(" — ");}
+    $("npHead").innerHTML=((ma?pl.active&&pl.status==="playing":S.net_status===2)?'<span class="eq" style="color:var(--accent)"><i></i><i></i><i></i></span>':"")+esc(t("nowPlaying"));
+    const chips=(ma?[pl.source,pl.track.format,pl.note]:[radioActive()?"Webradio":S.np_app,S.np_encoder,S.np_rate]).filter(Boolean);
+    $("npChips").innerHTML="";chips.forEach(c=>{const s=document.createElement("span");s.className="chip";s.textContent=c;$("npChips").appendChild(s)});
+    $("ppIcon").innerHTML=(ma?pl.active&&(pl.status==="playing"||pl.status==="loading"):S.net_status===2)?ICON.pause:ICON.play;
+  }
+  // sound
+  if(document.activeElement!==$("balance")){
+    $("balance").disabled=S.balance==null;$("balance").value=S.balance??0;
+    $("balval").textContent=S.balance==null?t("reading"):balText(S.balance)}
+  const slots=new Map();(S.eq_names||[]).forEach((n,i)=>{if(n)slots.set(i+1,n)});
+  if(S.roomeq>=1&&S.roomeq<=6&&!slots.has(S.roomeq))slots.set(S.roomeq,"EQ "+S.roomeq);
+  if(!slots.size&&S.roomeq!==10)slots.set(1,"EQ 1");
+  const ek=JSON.stringify([...slots]);
+  if(ek!==eqKey){eqKey=ek;const eq=$("roomeq");eq.innerHTML="";
+    [[0,t("off")],...[...slots].sort((a,b)=>a[0]-b[0])].forEach(([v,n])=>{const b=document.createElement("button");b.dataset.v=v;b.textContent=n;eq.appendChild(b)})}
+  seg("roomeq","roomeq",S.roomeq===10?0:S.roomeq);
+  if(eqWasReading&&!S.eq_reading&&S.roomeq==null)eqFailed=S.input;  // keine Antwort: nicht endlos laden
+  eqWasReading=!!S.eq_reading;
+  // Eingangswechsel: „Klang“ zuklappen. Beim nächsten Aufklappen wird Dirac (je Eingang gespeichert) per DIRAC-Taste
+  // neu ausgelesen. Bei offenem „Klang“ direkt nach dem Wechsel auszulesen klappte am echten SA30 nicht zuverlässig.
+  if(soundInput!==undefined&&S.input!==soundInput&&soundOpen())setSound(false);
+  soundInput=S.input;
+  if(S.roomeq!=null){eqAsked=null;eqFailed=null}else if(soundOpen())requestEQ();
+  const eqLoading=S.roomeq==null&&!S.eq_busy&&eqFailed!==S.input;
+  $("roomeq").classList.toggle("loading",eqLoading);
+  $("eqReadHint").classList.toggle("hidden",!(S.eq_reading&&!S.eq_busy));
+  $("eqHint").classList.toggle("hidden",S.roomeq!==10);
+  const eqOn=S.roomeq>=1&&S.roomeq<=6;
+  $("eqState").textContent=S.eq_busy?t("switching"):S.roomeq==null?(eqLoading?t("readingDirac"):"–"):(eqOn?t("diracOn",{n:slots.get(S.roomeq)||"EQ "+S.roomeq}):t("diracOff"));
+  $("eqState").classList.toggle("active",eqOn);
+  const sum=[S.roomeq==null?"":eqOn?"<b>Dirac</b> "+esc(slots.get(S.roomeq)||"EQ "+S.roomeq):esc(t("diracOff")),
+    S.balance?balText(S.balance):"",S.direct?"<b>Direct</b>":""].filter(Boolean);
+  $("soundSum").innerHTML=sum.join(" · ");
+  $("dac").value=S.dac??"";
+  seg("direct","direct",S.direct==null?null:(S.direct?"on":"off"));
+  const noDirect=S.direct_available===false;
+  $("direct").classList.toggle("disabled",noDirect);$("direct").toggleAttribute("inert",noDirect);$("directHint").classList.toggle("hidden",!noDirect);
+}
+render();
+</script>
+</body>
+</html>
