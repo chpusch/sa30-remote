@@ -136,8 +136,13 @@ jobs:
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
           xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" \
             --wait --timeout 30m --output-format json | tee "$RUNNER_TEMP/notary.json"
+          if ! grep -q '"status" *: *"Accepted"' "$RUNNER_TEMP/notary.json"; then
+            ID=$(sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p' "$RUNNER_TEMP/notary.json")
+            [ -n "$ID" ] && xcrun notarytool log "$ID" --key "$RUNNER_TEMP/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" || true
+            rm "$RUNNER_TEMP/key.p8"
+            echo "::error::Notarisierung nicht angenommen (Gründe im Prüfprotokoll oben)"; exit 1
+          fi
           rm "$RUNNER_TEMP/key.p8"
-          grep -q '"status" *: *"Accepted"' "$RUNNER_TEMP/notary.json" || { echo "::error::Notarisierung nicht angenommen"; exit 1; }
           xcrun stapler staple "$APP"
           spctl -a -vv -t exec "$APP"
       - name: Zip
