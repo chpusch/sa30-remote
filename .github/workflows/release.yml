@@ -57,12 +57,19 @@ jobs:
           name: sa30remote
           path: dist/
 
-  # Mac-App (Mac Catalyst, ad hoc signiert) für den Release. Läuft nur hier (macOS-Minuten zählen zehnfach).
+  # Mac-App (Mac Catalyst) für den Release. Mit den Secrets unten signiert (Developer ID) und von Apple notarisiert,
+  # ohne sie nur ad hoc signiert (Gatekeeper warnt dann). Secrets (Settings → Secrets and variables → Actions):
+  #   MAC_CERT_P12       Zertifikat „Developer ID Application“ samt Schlüssel als .p12, base64 (base64 -i cert.p12 | pbcopy)
+  #   MAC_CERT_PASSWORD  Passwort der .p12-Datei
+  #   MAC_TEAM_ID        Team-ID (developer.apple.com → Membership)
+  #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App-Store-Connect-API-Schlüssel für die Notarisierung (Inhalt der .p8-Datei)
   # Bei manuellem Start mit Tag wartet sie, bis der Linux-Job den Release angelegt hat.
   mac:
     needs: build
     runs-on: macos-26
     timeout-minutes: 45
+    env:
+      SIGNED: ${{ secrets.MAC_CERT_P12 != '' && secrets.ASC_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -78,16 +85,61 @@ jobs:
           esac
       - name: Kern bauen (xcframework)
         run: ./ios/build-core.sh
+      - name: Zertifikat laden
+        if: env.SIGNED == 'true'
+        env:
+          P12: ${{ secrets.MAC_CERT_P12 }}
+          P12_PW: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/sign.keychain-db"; KCPW=$(uuidgen)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$P12_PW" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          security find-identity -v -p codesigning "$KC" | grep -q "Developer ID Application" || { echo "::error::Kein Zertifikat „Developer ID Application“ in MAC_CERT_P12"; exit 1; }
+          echo "KC=$KC" >> "$GITHUB_ENV"
       - name: Mac-App bauen
         working-directory: ios
+        env:
+          TEAM: ${{ secrets.MAC_TEAM_ID }}
         run: |
           set -o pipefail
-          SIGN="CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER="
+          if [ "$SIGNED" = true ]; then
+            SIGN=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Developer ID Application" DEVELOPMENT_TEAM="$TEAM"
+                  PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=YES "OTHER_CODE_SIGN_FLAGS=--timestamp --keychain $KC")
+          else
+            echo "::warning::Keine Signatur-Secrets: Mac-App nur ad hoc signiert"
+            SIGN=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=)
+          fi
           xcodebuild -project SA30Remote.xcodeproj -scheme SA30Remote -configuration Release \
-            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build $SIGN build -quiet
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build "${SIGN[@]}" build -quiet
           APP=build/Build/Products/Release-maccatalyst/SA30Remote.app
           lipo -archs "$APP/Contents/MacOS/SA30Remote"
-          ditto -c -k --keepParent "$APP" ../SA30Remote-mac.zip
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|flags" || true
+      - name: Notarisieren
+        if: env.SIGNED == 'true'
+        working-directory: ios
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          APP=build/Build/Products/Release-maccatalyst/SA30Remote.app
+          printf '%s' "$KEY_P8" > "$RUNNER_TEMP/key.p8"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" \
+            --wait --timeout 30m --output-format json | tee "$RUNNER_TEMP/notary.json"
+          rm "$RUNNER_TEMP/key.p8"
+          grep -q '"status" *: *"Accepted"' "$RUNNER_TEMP/notary.json" || { echo "::error::Notarisierung nicht angenommen"; exit 1; }
+          xcrun stapler staple "$APP"
+          spctl -a -vv -t exec "$APP"
+      - name: Zip
+        run: ditto -c -k --keepParent ios/build/Build/Products/Release-maccatalyst/SA30Remote.app SA30Remote-mac.zip
       - name: Startprobe
         # Startet die fertige App mit der Weboberfläche; läuft sie nach 8 s nicht mehr, ist sie abgestürzt.
         working-directory: ios
