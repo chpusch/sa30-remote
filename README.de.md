@@ -158,7 +158,7 @@ Ein Cloud-Server kann den Verstärker nicht erreichen. Docker Desktop auf Mac/Wi
 ```bash
 git clone https://github.com/chpusch/sa30-remote.git
 cd sa30-remote
-cp .env.example .env      # optional anpassen (IP des SA30, Port, Passwort)
+cp .env.example .env      # optional, nur wenn du etwas ändern willst
 docker compose up -d --build
 ```
 
@@ -166,23 +166,37 @@ Danach im Browser **`http://<rechner-ip>:8030`** öffnen. Auf dem Handy über �
 
 ### Einstellungen (`.env`)
 
-| Variable | Bedeutung | Standard |
-|---|---|---|
-| `SA30_HOST` | IP des Verstärkers. Leer lassen = in der App suchen oder eingeben (wird dann gespeichert). | – |
-| `SA30_PORT` | Port der Web-Oberfläche | `8030` |
-| `SA30_PASSWORD` | Passwortschutz (Browser-Login). Leer = aus. | – |
-| `SA30_USER` | Benutzername für den Passwortschutz | `sa30` |
-| `SA30_IDLE_DISCONNECT` | Sekunden ohne offene Oberfläche, nach denen die Verbindung zum SA30 getrennt wird, damit er in den Standby gehen kann. `0` = immer verbunden (dann auch sofort beim Start, ohne dass eine Oberfläche den Hinweis bestätigt hat). | `60` |
-| `SA30_SCAN_SUBNETS` | Netze für die Gerätesuche, z. B. `192.168.1.0/24` | eigenes Netz |
-| `TZ` | Zeitzone für die Uhrzeiten in der Diagnose, z. B. `Europe/Berlin`. Meist unnötig: Die Compose-Dateien übernehmen die Zeitzone des Servers. | Zeitzone des Servers |
-| `SA30_JELLYFIN_URL` | Optional, einfacher: in der App einrichten (siehe [Eigene Musik](#eigene-musik-jellyfin-navidrome-upnpdlna)). Dein Jellyfin-Server, z. B. `https://jellyfin.example.de`; sperrt die Einstellung in der App. | – |
-| `SA30_JELLYFIN_KEY` | Jellyfin-API-Schlüssel (Dashboard → API-Schlüssel) | – |
-| `SA30_JELLYFIN_USER` | Jellyfin-Benutzer, dessen Bibliothek gezeigt wird | erster Administrator |
-| `SA30_JELLYFIN_STREAM_URL` | Optional: andere Adresse, unter der der **SA30** Jellyfin erreicht, z. B. `http://192.168.1.10:8096` | `SA30_JELLYFIN_URL` |
-| `SA30_MUSIC_DIRECT` | Formate, die der SA30 unverändert bekommt; alles andere wandelt der Musikserver in FLAC um | `flac,mp3,aac,alac,wav,aiff,ogg,opus` |
-| `SA30_MUSIC_MAX_RATE` | Höchste Abtastrate, die der SA30 unverändert bekommt (höher wird umgewandelt) | `384000` |
+**Pflicht ist nichts.** Ohne `.env` läuft SA30 Remote mit sinnvollen Standardwerten: Den Verstärker findest du im Einrichtungsassistenten, den Musikserver richtest du in der App ein. Die Datei brauchst du nur, wenn du etwas ändern willst.
 
-Nach Änderungen an `.env`: `docker compose up -d`.
+**Häufig genutzt**
+
+| Variable | Wofür | Standard |
+|---|---|---|
+| `SA30_PASSWORD` | Passwortschutz (Anmeldung im Browser). **Empfohlen**, wenn die Seite von außerhalb des Heimnetzes erreichbar ist. | aus |
+| `SA30_USER` | Benutzername dazu | `sa30` |
+| `SA30_HOST` | IP des Verstärkers, statt ihn in der App zu suchen | in der App wählen |
+| `SA30_PORT` | Port der Web-Oberfläche | `8030` |
+
+**Selten nötig**
+
+| Variable | Wofür | Standard |
+|---|---|---|
+| `SA30_SCAN_SUBNETS` | Andere Netze für die Gerätesuche, z. B. `192.168.1.0/24` | eigenes Netz |
+| `SA30_IDLE_DISCONNECT` | Sekunden ohne offene Seite, bis die Verbindung zum SA30 getrennt wird (damit er in den Standby gehen kann). `0` = immer verbunden. | `60` |
+| `TZ` | Zeitzone für die Diagnose, z. B. `Europe/Berlin` | Zeitzone des Servers |
+
+**Musik per Variable statt in der App** (nur Jellyfin; gesetzte Werte sperren die Einrichtung in der App, siehe [Eigene Musik](#eigene-musik-jellyfin-navidrome-upnpdlna))
+
+| Variable | Wofür | Standard |
+|---|---|---|
+| `SA30_JELLYFIN_URL` | Adresse des Jellyfin-Servers, z. B. `https://jellyfin.example.de` | – |
+| `SA30_JELLYFIN_KEY` | API-Schlüssel (Jellyfin: Dashboard → API-Schlüssel). **Pflicht, wenn `SA30_JELLYFIN_URL` gesetzt ist.** | – |
+| `SA30_JELLYFIN_USER` | Benutzer, dessen Bibliothek gezeigt wird | erster Administrator |
+| `SA30_JELLYFIN_STREAM_URL` | Andere Adresse, unter der der **SA30** Jellyfin erreicht, z. B. `http://192.168.1.10:8096` | wie `SA30_JELLYFIN_URL` |
+| `SA30_MUSIC_DIRECT` | Formate, die der SA30 unverändert bekommt (gilt für alle Musikserver) | `flac,mp3,aac,alac,wav,aiff,ogg,opus` |
+| `SA30_MUSIC_MAX_RATE` | Höchste Abtastrate, die der SA30 unverändert bekommt | `384000` |
+
+Variablen nur für den Betrieb hinter Traefik stehen [dort](#mit-traefik-eigene-domain-https). Nach Änderungen an `.env`: `docker compose up -d`.
 
 ### Updates
 
@@ -206,15 +220,24 @@ docker compose down        # stoppen (gespeicherte Einstellungen bleiben im Volu
 
 1. Das Docker-Netz muss existieren und Traefik muss darin hängen (z. B. `docker network create traefik_sa30`).
 2. In `.env` (bzw. in Portainer unter „Environment variables“) eintragen:
+
+   | Variable | Pflicht? | Wofür | Standard |
+   |---|---|---|---|
+   | `COMPOSE_FILE` | **ja** | `docker-compose.traefik.yaml`, damit diese Datei statt der normalen benutzt wird | – |
+   | `SA30_DOMAIN` | **ja** | Domain, unter der SA30 Remote erreichbar sein soll, z. B. `sa30.example.de` | – |
+   | `SA30_PASSWORD` | empfohlen | Passwortschutz, sobald die Domain von außen erreichbar ist | aus |
+   | `TRAEFIK_NETWORK` | nur wenn anders | Docker-Netz, in dem Traefik hängt | `traefik_sa30` |
+   | `TRAEFIK_ENTRYPOINT` | nur wenn anders | Name deines HTTPS-Entrypoints in Traefik | `websecure` |
+   | `TRAEFIK_CERTRESOLVER` | nur wenn anders | Name deines Zertifikat-Resolvers in Traefik | `letsencrypt` |
+   | `SA30_BIND` | nein | `0.0.0.0` = zusätzlich direkt im Heimnetz unter `http://<server-ip>:8030` | `127.0.0.1` (nur über Traefik) |
+   | `SA30_DNS` | nein | DNS-Server im Heimnetz, falls der Container Namen nicht auflöst (siehe unten) | Docker-Standard |
+   | `SA30_HOST` | nein | IP des Verstärkers, statt ihn in der App zu suchen | in der App wählen |
+
+   Kleinstes Beispiel:
    ```env
    COMPOSE_FILE=docker-compose.traefik.yaml
-   SA30_HOST=192.168.1.50              # optional: IP des Verstärkers (sonst in der App wählen)
    SA30_DOMAIN=sa30.example.de
-   TRAEFIK_NETWORK=traefik_sa30        # Name des Docker-Netzes
-   TRAEFIK_ENTRYPOINT=websecure        # Name deines HTTPS-Entrypoints
-   TRAEFIK_CERTRESOLVER=letsencrypt    # Name deines Zertifikat-Resolvers
-   SA30_PASSWORD=...                   # dringend empfohlen, wenn von außen erreichbar
-   # SA30_BIND=0.0.0.0                 # optional: zusätzlich direkt im Heimnetz unter http://<server-ip>:8030
+   SA30_PASSWORD=...
    ```
 3. `docker compose up -d --build`. `./update.sh` funktioniert dank `COMPOSE_FILE` unverändert.
 
